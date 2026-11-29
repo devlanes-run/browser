@@ -63,7 +63,7 @@ function Index() {
   return (
     <main>
       <h2 class="group">Popup preview</h2>
-      <ul class="routes">
+      <ul>
         {CASES.map((each) => (
           <li key={each.name}>
             <a class="lk" href={`?case=${each.name}`}>
@@ -73,7 +73,7 @@ function Index() {
         ))}
       </ul>
       <h2 class="group">Login menu preview</h2>
-      <ul class="routes">
+      <ul>
         {MENU_CASES.map((each) => (
           <li key={each.name}>
             <a class="lk" href={`menu.html?menu=${each.name}`}>

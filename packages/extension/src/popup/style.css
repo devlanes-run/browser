@@ -1,5 +1,11 @@
 @import "../tokens.css";
 
+/*
+ * The popup is drawn as a small piece of devlanes.run: Overpass on the website's surface, lists
+ * as lines between dashed rules, controls as plain text with a paint underline on hover, and the
+ * chosen thing marked with paint behind its own text. No cards, badges or edge bars.
+ */
+
 *,
 *::before,
 *::after {
@@ -12,10 +18,20 @@ body {
   background: var(--surface);
 }
 
+/*
+ * The body keeps its width, and the gutter keeps room for a vertical scrollbar
+ * whether a lane is taller than the popup or not. So a long lane never squeezes
+ * the table, and the width never needs a horizontal scrollbar.
+ */
+html {
+  scrollbar-gutter: stable;
+  overflow-x: hidden;
+}
+
 body {
   /* Chrome sizes the popup to its content, up to 800 by 600 px. */
-  width: 380px;
-  padding: 12px 14px 14px;
+  width: 440px;
+  padding: 0 16px 16px;
   color: var(--ink);
   font-family: var(--prose);
   font-size: 13px;
@@ -43,16 +59,17 @@ code {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
+}
+
+::selection {
+  background: var(--paint);
+  color: var(--on-paint);
 }
 
 .sec {
   color: var(--muted);
-}
-
-.ter {
-  color: var(--tertiary);
 }
 
 .warn {
@@ -61,550 +78,6 @@ code {
 
 .danger {
   color: var(--error);
-}
-
-.top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-
-  .mark {
-    width: 18px;
-    height: 12px;
-    fill: var(--bars);
-  }
-
-  .brand {
-    font-family: var(--mono);
-    font-weight: 700;
-  }
-
-  .ver {
-    font-size: 12px;
-  }
-
-  .end {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    color: var(--muted);
-    font-size: 12px;
-  }
-}
-
-.project {
-  margin-top: 14px;
-}
-
-.meta {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.line {
-  margin-top: 10px;
-  overflow-wrap: anywhere;
-
-  .meta {
-    margin-top: 2px;
-  }
-}
-
-/* A command inside a sentence stays on one line, so it never breaks at its dashes. */
-p code {
-  white-space: nowrap;
-}
-
-.notices {
-  margin-top: 10px;
-}
-
-.notice,
-.flow.note,
-.flow.error {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 4px 6px 10px;
-  border-radius: 5px;
-  background: color-mix(in srgb, var(--info) 12%, transparent);
-
-  p {
-    flex: 1;
-    min-width: 0;
-    padding-top: 2px;
-  }
-
-  + .notice {
-    margin-top: 6px;
-  }
-}
-
-.flow.error {
-  background: color-mix(in srgb, var(--error) 12%, transparent);
-  color: var(--error);
-}
-
-.x {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--muted);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--hover);
-    color: var(--ink);
-  }
-
-  svg {
-    width: 14px;
-    height: 14px;
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.6;
-    stroke-linecap: round;
-  }
-}
-
-.group {
-  padding-bottom: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.lane {
-  padding: 8px 0;
-  border-top: var(--rule);
-
-  &.here {
-    margin: 0 -8px;
-    padding: 8px;
-    border-top-color: transparent;
-    border-radius: 6px;
-    background: var(--here);
-    box-shadow: inset 3px 0 0 var(--paint);
-
-    + .lane {
-      border-top-color: transparent;
-    }
-  }
-
-  .hd {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-
-  .ref {
-    flex: none;
-    font-weight: 600;
-  }
-
-  .sub {
-    min-width: 0;
-    overflow: hidden;
-    color: var(--muted);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .end {
-    flex: none;
-    margin-left: auto;
-    font-size: 12px;
-  }
-
-  > .meta {
-    display: flex;
-    flex-wrap: wrap;
-    column-gap: 10px;
-    padding-left: 16px;
-  }
-
-  > .line2 {
-    margin-top: 2px;
-    padding-left: 16px;
-    font-size: 12px;
-  }
-
-  .branch {
-    min-width: 0;
-    overflow: hidden;
-    font-family: var(--mono);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-}
-
-.pill {
-  flex: none;
-  padding: 0 7px;
-  border-radius: 9999px;
-  font-size: 11px;
-  line-height: 18px;
-  white-space: nowrap;
-
-  &.accent {
-    background: var(--paint);
-    color: var(--on-paint);
-    font-weight: 600;
-  }
-}
-
-.lk {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
-  text-underline-offset: 3px;
-
-  &:hover {
-    text-decoration-color: currentColor;
-  }
-}
-
-.wild {
-  color: var(--muted);
-  font-family: var(--mono);
-}
-
-.routes {
-  margin-top: 2px;
-  padding-left: 16px;
-
-  li {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-    min-width: 0;
-    font-size: 12px;
-  }
-
-  .lk,
-  .wild {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .ter,
-  .sec,
-  .warn,
-  .danger {
-    flex: none;
-  }
-}
-
-.label {
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.open {
-  margin-top: 8px;
-  padding-left: 16px;
-}
-
-.chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 4px;
-}
-
-.chip,
-.seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  min-height: 26px;
-  padding: 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: transparent;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--hover);
-  }
-
-  .sec {
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-}
-
-.picker {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  margin: 8px 0 0;
-  padding: 0 0 0 16px;
-  border: 0;
-
-  .label {
-    margin-right: 2px;
-  }
-}
-
-.seg {
-  &[aria-pressed="true"] {
-    border-color: var(--ink);
-    font-weight: 600;
-    cursor: default;
-  }
-
-  &:disabled:not([aria-pressed="true"]) {
-    color: var(--tertiary);
-    cursor: default;
-  }
-}
-
-.flow {
-  margin-top: 8px;
-  margin-left: 16px;
-
-  &[role="status"]:not(.note):not(.error) {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: var(--muted);
-  }
-
-  &.ask {
-    padding: 10px;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-  }
-
-  .acts {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-    margin-top: 10px;
-  }
-}
-
-.cmds {
-  margin-top: 8px;
-}
-
-.cmd {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 6px 6px 10px;
-  border-radius: 5px;
-  background: var(--well);
-
-  + .cmd {
-    margin-top: 4px;
-  }
-
-  code {
-    flex: 1;
-    min-width: 0;
-    padding: 2px 0 4px;
-    /*
-     * A command is copied and pasted whole, so it keeps one line and scrolls when long.
-     * The fade shows that a long one goes on. A short one ends before it.
-     */
-    white-space: pre;
-    overflow-x: auto;
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-  }
-}
-
-.copy {
-  flex: none;
-  min-width: 56px;
-  padding: 2px 8px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--surface);
-  font-size: 12px;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--hover);
-  }
-}
-
-.btn {
-  min-height: 30px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 5px;
-  background: transparent;
-  white-space: nowrap;
-  cursor: pointer;
-
-  &:hover:not(:disabled) {
-    background: var(--hover);
-  }
-
-  &.primary {
-    border-color: transparent;
-    background: var(--paint);
-    color: var(--on-paint);
-    font-weight: 600;
-
-    &:hover:not(:disabled) {
-      background: color-mix(in srgb, var(--paint) 88%, var(--ink));
-    }
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-}
-
-.gear {
-  margin-right: -4px;
-
-  circle {
-    fill: var(--surface);
-  }
-
-  &[aria-pressed="true"] {
-    background: var(--well);
-    /* The well is close to the surface in both themes, so the edge shows the button is on. */
-    box-shadow: inset 0 0 0 1px var(--line);
-    color: var(--ink);
-
-    circle {
-      fill: var(--well);
-    }
-  }
-}
-
-.settings {
-  margin-top: 14px;
-
-  .warn {
-    margin-top: 6px;
-    font-size: 12px;
-  }
-}
-
-.setting {
-  padding: 8px 0 10px;
-  border-top: var(--rule);
-
-  .meta {
-    margin-top: 2px;
-    padding-right: 44px;
-  }
-}
-
-.switch {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  cursor: pointer;
-
-  .name {
-    font-weight: 600;
-  }
-
-  input {
-    flex: none;
-    position: relative;
-    width: 32px;
-    height: 18px;
-    margin: 0;
-    border-radius: 9999px;
-    background: var(--line);
-    /* The ring keeps an off switch visible: the track alone is close to the light surface. */
-    box-shadow: inset 0 0 0 1px var(--tertiary);
-    appearance: none;
-    cursor: pointer;
-    transition: background 0.15s;
-
-    &::before {
-      content: "";
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 14px;
-      height: 14px;
-      border-radius: 9999px;
-      background: var(--surface);
-      transition: transform 0.15s;
-    }
-
-    &:checked {
-      background: var(--paint);
-      box-shadow: none;
-
-      &::before {
-        background: var(--on-paint);
-        transform: translateX(14px);
-      }
-    }
-  }
-}
-
-/* Read by screen readers only. */
-.hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.saved-head {
-  margin-top: 6px;
-}
-
-.saved li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 0;
-  border-top: var(--rule);
-
-  .ref {
-    font-weight: 600;
-  }
-
-  .btn {
-    min-height: 26px;
-    margin-left: auto;
-    font-size: 12px;
-
-    &.armed {
-      border-color: var(--error);
-      color: var(--error);
-    }
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .switch input,
-  .switch input::before {
-    transition: none;
-  }
 }
 
 /* Status shapes: dot, ring, spinning arc, diamond, coloured by the state tones only. */
@@ -660,5 +133,815 @@ p code {
 @media (prefers-reduced-motion: reduce) {
   .st.busy {
     animation: none;
+  }
+}
+
+/*
+ * A plain text control, as the website's filters and links. Each one says which of its words
+ * the hover underlines in paint.
+ */
+.text-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  /* The website's filters, so a paint marker hugs the text as it does there. */
+  line-height: 1.3;
+  text-decoration-color: var(--paint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+/* The header stays on screen while a long lane scrolls under it. */
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 -16px;
+  padding: 12px 16px 10px;
+  border-bottom: var(--rule);
+  background: var(--surface);
+
+  .mark {
+    width: 18px;
+    height: 12px;
+    fill: var(--bars);
+  }
+
+  .brand {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .ver {
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .end {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    color: var(--muted);
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+}
+
+.meta {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.line {
+  margin-top: 12px;
+  overflow-wrap: anywhere;
+
+  .meta {
+    margin-top: 2px;
+  }
+}
+
+/* A command inside a sentence stays on one line, so it never breaks at its dashes. */
+p code {
+  white-space: nowrap;
+}
+
+/*
+ * Notices are lines between dashed rules, with a plain dismiss control. Each draws only the
+ * rule under it, since the header's rule is already above the first one. A switch's answer
+ * draws only the rule above it, since the services table's rule follows it.
+ */
+.notices {
+  margin-top: 4px;
+}
+
+.notice,
+.flow.note,
+.flow.error {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 0;
+
+  p {
+    flex: 1;
+    min-width: 0;
+    padding-top: 2px;
+  }
+}
+
+.notice {
+  border-bottom: var(--rule);
+}
+
+.flow.note,
+.flow.error {
+  border-top: var(--rule);
+}
+
+.flow.error {
+  color: var(--error);
+}
+
+.x {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+
+  &:hover {
+    color: var(--ink);
+  }
+
+  svg {
+    width: 14px;
+    height: 14px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+}
+
+.group {
+  padding-bottom: 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.ref {
+  flex: none;
+  font-weight: 600;
+}
+
+.sub {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chev {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/*
+ * The lane list: one grid for every project, so the columns line up across
+ * projects. Each level between the grid and a row passes the columns on.
+ */
+.list {
+  display: grid;
+  /* The empty edge columns inset the cells, since padding on a subgrid row would shift its columns. */
+  grid-template-columns: 0 8px max-content minmax(0, 1fr) max-content 12px 0;
+  column-gap: 10px;
+  margin: 0 -10px;
+
+  .project,
+  .rows,
+  .item,
+  .row {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  /* A project heads its rows, so it reads stronger than them. */
+  .group {
+    grid-column: 1 / -1;
+    padding: 16px 10px 4px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .ref {
+    font-size: 13.5px;
+  }
+
+  /* A lane is a line between dashed rules. Its reference is the label the hover underlines. */
+  .row {
+    align-items: center;
+    min-height: 36px;
+    padding: 7px 0;
+    border: 0;
+    border-top: var(--rule);
+    background: none;
+    text-align: left;
+    cursor: pointer;
+
+    > :first-child {
+      grid-column: 2;
+    }
+
+    &:hover .ref {
+      text-decoration: underline;
+      text-decoration-color: var(--paint);
+      text-decoration-thickness: 2px;
+      text-underline-offset: 4px;
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+
+    /* The tab's lane is current, not chosen: the docs sidebar's darker paint at 600, no fill. */
+    &[aria-current="page"] .ref {
+      color: var(--current);
+    }
+  }
+
+  .name {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .count {
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .chev {
+    color: var(--muted);
+  }
+}
+
+/*
+ * The lane view. Text under the bar starts where the reference does, after the
+ * shape, which is also where the service names start.
+ */
+.lane {
+  margin-top: 10px;
+
+  > .meta {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    margin-top: 2px;
+    padding-left: 18px;
+  }
+
+  > .line2 {
+    margin-top: 6px;
+    padding-left: 18px;
+    font-size: 12.5px;
+  }
+
+  .branch-of {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .branch {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+
+  .title {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 400;
+
+    &:focus-visible {
+      outline-offset: 4px;
+    }
+  }
+
+  .end {
+    flex: none;
+    font-size: 12.5px;
+  }
+}
+
+/* The lane bar's reference is the popup's one heading, in the website's heading weight. */
+.lane-ref {
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.back {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 2px 0 8px -3px;
+  color: var(--muted);
+  font-size: 12.5px;
+
+  .chev {
+    transform: scaleX(-1);
+  }
+
+  &:hover {
+    color: var(--ink);
+    text-decoration-line: underline;
+  }
+}
+
+/*
+ * The services table. The name column has a fixed width, so the hosts start at the same place
+ * in every row and don't move when the idle services open. The running and the idle services
+ * are two lists on this one grid.
+ */
+.services {
+  display: grid;
+  /* The empty edge columns inset the cells, since padding on a subgrid row would shift its columns. */
+  grid-template-columns: 0 8px 96px minmax(0, 1fr) auto 0;
+  column-gap: 10px;
+  margin: 12px -10px 0;
+  line-height: 20px;
+
+  .svcs {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+  }
+
+  .svc {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    align-items: start;
+    padding: 7px 0;
+    border-top: var(--rule);
+
+    > :first-child {
+      grid-column: 2;
+    }
+  }
+
+  /* The shape sits on the first line of the row, whatever the number of hosts. */
+  .st {
+    margin-top: 6px;
+  }
+
+  .name {
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .hosts {
+    min-width: 0;
+  }
+
+  /* Room for the paint around the tab's host, which a clipped line would cut. */
+  .host {
+    padding: 3px;
+    margin: -3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A wildcard has no page to open, so its pattern shows as text. */
+  .wild {
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-variant-ligatures: none;
+  }
+
+  .word {
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  /* The idle line: a full-width row of plain text between the running and the idle services. */
+  .more {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 4px;
+    min-height: 34px;
+    padding: 0 7px;
+    border-top: var(--rule);
+    color: var(--muted);
+    font-size: 12.5px;
+    text-align: left;
+
+    &:hover {
+      color: var(--ink);
+      text-decoration-line: underline;
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+
+    &[aria-expanded="true"] .chev {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+/*
+ * A host in the table. The underline only comes on hover and keyboard focus,
+ * in paint as on the website, so a column of hosts doesn't read as a column of underlines.
+ */
+.hl {
+  color: inherit;
+  text-decoration: none;
+  text-decoration-color: var(--paint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration-line: underline;
+  }
+
+  .dom {
+    color: var(--muted);
+  }
+
+  /* The host the current tab is on is current, not chosen: darker paint at 600, no fill. */
+  &[aria-current="page"] {
+    color: var(--current);
+    font-weight: 600;
+
+    .dom {
+      color: inherit;
+    }
+  }
+}
+
+.lk {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--paint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.label {
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.open {
+  margin-top: 10px;
+  padding-left: 18px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+}
+
+/* "Open this page in": each lane is plain text, as a filter on the website. */
+.chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 0;
+  white-space: nowrap;
+
+  /* Each one opens a page, so its reference reads as a link, as `.lk` does. */
+  .chip-ref {
+    text-decoration: underline;
+    text-decoration-color: var(--paint);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  &:hover .chip-ref {
+    text-decoration-color: currentColor;
+  }
+
+  .sec {
+    overflow: hidden;
+    font-weight: 400;
+    text-overflow: ellipsis;
+  }
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 18px;
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 0 0 0 18px;
+  border: 0;
+
+  .label {
+    margin-right: -4px;
+  }
+}
+
+/*
+ * A machine in the box picker: plain text with its state shape. The one that serves the lane
+ * carries the paint marker. One that can't be picked now dims, as an empty filter does.
+ */
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 0;
+  white-space: nowrap;
+
+  &[aria-pressed="true"] {
+    cursor: default;
+
+    .seg-name {
+      background: var(--paint);
+      box-shadow: 0 0 0 3px var(--paint);
+      color: var(--on-paint);
+    }
+  }
+
+  &:hover:not(:disabled) .seg-name {
+    text-decoration: underline;
+    text-decoration-color: var(--paint);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+
+  &:disabled:not([aria-pressed="true"]) {
+    opacity: 0.38;
+    cursor: default;
+  }
+
+  /* The ring clears the paint around the chosen name, as on the website. */
+  &:focus-visible {
+    outline-offset: 5px;
+  }
+}
+
+/* A switch's progress, question or answer, under the picker. */
+.flow {
+  margin-top: 10px;
+  margin-left: 18px;
+
+  &[role="status"]:not(.note):not(.error) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+  }
+
+  /* The services table's rule closes it, so it only has one above. */
+  &.ask {
+    padding: 10px 0 2px;
+    border-top: var(--rule);
+  }
+
+  .acts {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 12px;
+  }
+}
+
+/* Commands to run show in the website's terminal, dark in both schemes. */
+.cmds {
+  margin-top: 10px;
+  padding: 6px 0;
+  /* The website's install block has this edge, which keeps it apart from the dark surface. */
+  border: 1px solid rgb(255 255 255 / 0.09);
+  border-radius: 8px;
+  background: var(--terminal);
+  color: var(--terminal-ink);
+}
+
+.cmd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px 4px 12px;
+
+  .prompt {
+    flex: none;
+    color: var(--paint);
+    font-family: var(--mono);
+    font-size: 12px;
+    user-select: none;
+  }
+
+  code {
+    flex: 1;
+    min-width: 0;
+    padding: 2px 0;
+    /*
+     * A command is copied and pasted whole, so it keeps one line and scrolls when long.
+     * The fade shows that a long one goes on. A short one ends before it.
+     */
+    white-space: pre;
+    overflow-x: auto;
+    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
+  }
+}
+
+/* The website's copy button inside its terminal. */
+.copy {
+  flex: none;
+  min-width: 56px;
+  padding: 7px 8px;
+  border: 1px solid rgb(255 255 255 / 0.18);
+  border-radius: 5px;
+  background: transparent;
+  color: #f2f0ea;
+  font-size: 12px;
+  font-weight: 600;
+  text-box: trim-both cap alphabetic;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--paint);
+  }
+}
+
+/* The website's button: a thin border that darkens on hover, and paint for the main action. */
+.btn {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  /* As on the website: Overpass sits low in its line box, so the box is trimmed to the letters. */
+  text-box: trim-both cap alphabetic;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    border-color: var(--ink);
+  }
+
+  &.primary {
+    border-color: var(--paint);
+    background: var(--paint);
+    color: var(--on-paint);
+
+    &:hover:not(:disabled) {
+      border-color: #99731b;
+      background: #ffcf4d;
+    }
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+/* The website's theme button: a square with a thin border, filled with paint while it's on. */
+.gear {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+
+  circle {
+    fill: var(--surface);
+  }
+
+  &:hover {
+    border-color: var(--ink);
+  }
+
+  &[aria-pressed="true"] {
+    border-color: var(--paint);
+    background: var(--paint);
+    color: var(--on-paint);
+
+    circle {
+      fill: var(--paint);
+    }
+  }
+}
+
+.settings {
+  margin-top: 16px;
+
+  /* As the project headings: a heading reads stronger than the settings under it. */
+  .group {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+  }
+}
+
+/* The text under a setting starts where its name does, after the checkbox. */
+.setting {
+  padding: 10px 0 12px;
+  border-top: var(--rule);
+
+  .meta,
+  .warn {
+    margin-top: 2px;
+    padding-left: 24px;
+  }
+
+  .warn {
+    margin-top: 6px;
+    font-size: 12.5px;
+  }
+}
+
+/* The website has no switch, so a setting is the browser's own checkbox in paint. */
+.switch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+
+  .name {
+    font-weight: 600;
+  }
+
+  input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    accent-color: var(--paint);
+    cursor: pointer;
+  }
+}
+
+/* Read by screen readers only. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.saved-head {
+  margin-top: 8px;
+}
+
+.saved li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: var(--rule);
+
+  .btn {
+    min-height: 28px;
+    margin-left: auto;
+    font-size: 12.5px;
+
+    &.armed {
+      border-color: var(--error);
+      color: var(--error);
+    }
   }
 }

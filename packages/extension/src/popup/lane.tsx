@@ -1,12 +1,14 @@
-import type { Lane, Source } from '@devlanes/protocol';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import type { Lane, Route, Source } from '@devlanes/protocol';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { mainSource, openUrl, pageIn, type RouteAt } from '../lanes';
+import { hidden, type Service, services, splitHost } from '../services';
 import type { UseMethod } from '../state';
 import type { Bridge } from './bridge';
 import { type Flow, placeOf, replyFlow } from './flow';
+import { Chevron, SummaryText, summary } from './list';
 import { shapeOf, skipWords, wordClass, words } from './words';
 
-/** The props of {@link LaneItem}. */
+/** The props of {@link LaneView}. */
 export interface LaneProps {
   bridge: Bridge;
   lane: Lane;
@@ -16,32 +18,13 @@ export interface LaneProps {
   here: { at: RouteAt; page: URL } | undefined;
   /** False while the daemon or the host is away, which disables the box switch. */
   live: boolean;
+  /** Goes to the lane list. Absent when the view has no other lane to go to. */
+  onBack: (() => void) | undefined;
 }
 
 /** The 8 px shape of a state. Hidden from screen readers, since a word next to it says the state. */
 export function Shape({ state }: { state: string }) {
   return <span class={`st ${shapeOf(state)}`} aria-hidden="true" />;
-}
-
-/**
- * A route as a link that opens `url` in a new tab. The text is the host and port,
- * so a URL with a path gets its full form as the hover text.
- */
-function RouteLink({ bridge, url }: { bridge: Bridge; url: URL }) {
-  const hidden = url.pathname !== '/' || url.search !== '' || url.hash !== '';
-  return (
-    <a
-      class="lk"
-      href={url.href}
-      title={hidden ? url.href : undefined}
-      onClick={(event) => {
-        event.preventDefault();
-        bridge.open(url.href);
-      }}
-    >
-      {url.host}
-    </a>
-  );
 }
 
 /** A command on one line, with a button that copies it. */
@@ -56,6 +39,9 @@ function Command({ bridge, command }: { bridge: Bridge; command: string }) {
   }, [copied]);
   return (
     <li class="cmd">
+      <span class="prompt" aria-hidden="true">
+        $
+      </span>
       <code>{command}</code>
       <button
         type="button"
@@ -88,15 +74,230 @@ function Unserved({ lane }: { lane: Lane }) {
 }
 
 /**
- * One lane: its state, reference, name and branch, every route as a link, the
- * box picker when more than one machine has the lane, and "Open this page in"
- * when the current tab is on it.
+ * A host as a link that opens `url` in a new tab. The part every host of the
+ * lane shares is dimmed, so the label in front of it is what the eye reads.
  */
-export function LaneItem({ bridge, lane, siblings, here, live }: LaneProps) {
+function HostLink({
+  bridge,
+  url,
+  domain,
+  current
+}: {
+  bridge: Bridge;
+  url: URL;
+  domain: string | null;
+  /** True for the host the current tab is on. */
+  current: boolean;
+}) {
+  const { label, rest } = splitHost(url.host, domain);
+  const path = url.pathname !== '/' || url.search !== '' || url.hash !== '';
+  return (
+    <li class="host">
+      <a
+        class="hl"
+        href={url.href}
+        aria-current={current ? 'page' : undefined}
+        title={path ? url.href : url.host}
+        onClick={(event) => {
+          event.preventDefault();
+          bridge.open(url.href);
+        }}
+      >
+        {label}
+        {rest && <span class="dom">{rest}</span>}
+      </a>
+    </li>
+  );
+}
+
+/**
+ * The hosts a service row lists: its exact hosts, and the page's own host when
+ * the tab is on one of its wildcard routes, since a wildcard has no page to open.
+ */
+function hostsOf(
+  service: Service,
+  here: LaneProps['here']
+): { urls: { url: URL; current: boolean }[]; plain: Route[] } {
+  const urls: { url: URL; current: boolean }[] = [];
+  const plain: Route[] = [];
+  const tab = here && service.routes.includes(here.at.route) ? here.at.route : undefined;
+  if (tab?.host.startsWith('*.') && here) {
+    urls.push({ url: new URL(here.page.origin), current: true });
+  }
+  for (const route of service.routes) {
+    const url = openUrl(route);
+    if (url) {
+      urls.push({ url, current: route === tab });
+    } else if (!route.host.startsWith('*.')) {
+      // A URL the browser can't open in a tab, so the host shows without a link.
+      plain.push(route);
+    }
+  }
+  return { urls, plain };
+}
+
+/**
+ * One row of the services table: state, name, hosts, and the state word unless
+ * ready. Rows under the idle line leave their word to screen readers, since
+ * the line already says they're idle.
+ */
+function ServiceRow({
+  bridge,
+  lane,
+  service,
+  here
+}: {
+  bridge: Bridge;
+  lane: Lane;
+  service: Service;
+  here: LaneProps['here'];
+}) {
+  const { urls, plain } = hostsOf(service, here);
+  const wild = service.routes.filter((route) => route.host.startsWith('*.'));
+  const quiet = service.state === 'ready' || hidden(service);
+  return (
+    <li class={service.here ? 'svc here' : 'svc'} aria-current={service.here ? 'page' : undefined}>
+      <Shape state={service.state} />
+      <span class="name" title={service.name}>
+        {service.name}
+      </span>
+      <ul class="hosts">
+        {urls.map(({ url, current }) => (
+          <HostLink
+            key={url.href}
+            bridge={bridge}
+            url={url}
+            domain={lane.domain}
+            current={current}
+          />
+        ))}
+        {plain.map((route) => (
+          <li key={route.host} class="host sec" title={route.host}>
+            {route.host}
+          </li>
+        ))}
+        {urls.length === 0 &&
+          plain.length === 0 &&
+          wild.map((route) => (
+            <li key={route.host} class="host wild" title={route.host}>
+              {route.host}
+            </li>
+          ))}
+      </ul>
+      {quiet ? (
+        <span class="hidden">{words(service.state)}</span>
+      ) : (
+        <span class={`word ${wordClass(service.state)}`}>{words(service.state)}</span>
+      )}
+    </li>
+  );
+}
+
+/** The line for a lane with no service running, and what to do when that's on this machine. */
+function NothingRuns({ lane }: { lane: Lane }) {
+  return lane.served_by === null && mainSource(lane)?.state === 'idle' ? (
+    <p class="line2 sec">
+      Nothing runs on {lane.ref}. Start it with <code>devlanes start --lane {lane.ref}</code>.
+    </p>
+  ) : (
+    <p class="line2 sec">Nothing runs on {lane.ref}.</p>
+  );
+}
+
+/** The props of {@link ServiceList}. */
+interface ServiceListProps {
+  bridge: Bridge;
+  lane: Lane;
+  list: Service[];
+  here: LaneProps['here'];
+  label: string;
+  id?: string;
+}
+
+/** Service rows on the table's column grid. */
+function ServiceList({ bridge, lane, list, here, label, id }: ServiceListProps) {
+  return (
+    <ul id={id} class="svcs" aria-label={label}>
+      {list.map((service) => (
+        <ServiceRow key={service.name} bridge={bridge} lane={lane} service={service} here={here} />
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * The services of a lane as a table, one row per service. Idle services hide
+ * behind a row that shows them, so a lane with many routes stays short. The
+ * running and the idle services are two lists on one grid, so their columns
+ * line up across the row between them.
+ */
+function ServiceTable({
+  bridge,
+  lane,
+  here
+}: {
+  bridge: Bridge;
+  lane: Lane;
+  here: LaneProps['here'];
+}) {
+  const [idleShown, setIdleShown] = useState(false);
+  const idleId = useId();
+  const all = services(lane, here?.at.route);
+  const shown = all.filter((service) => !hidden(service));
+  const idle = all.filter(hidden);
+  const count = idle.length === 1 ? '1 idle service' : `${idle.length} idle services`;
+  return (
+    <>
+      {shown.length === 0 && lane.served_by !== undefined && <NothingRuns lane={lane} />}
+      {all.length > 0 && (
+        <div class="services">
+          {shown.length > 0 && (
+            <ServiceList
+              bridge={bridge}
+              lane={lane}
+              list={shown}
+              here={here}
+              label={`Services of ${lane.ref}`}
+            />
+          )}
+          {idle.length > 0 && (
+            <button
+              type="button"
+              class="text-button more"
+              aria-expanded={idleShown}
+              aria-controls={idleShown ? idleId : undefined}
+              onClick={() => setIdleShown(!idleShown)}
+            >
+              <Chevron />
+              {idleShown ? `Hide ${count}` : `Show ${count}`}
+            </button>
+          )}
+          {idleShown && idle.length > 0 && (
+            <ServiceList
+              id={idleId}
+              bridge={bridge}
+              lane={lane}
+              list={idle}
+              here={here}
+              label={`Idle services of ${lane.ref}`}
+            />
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/**
+ * One lane: the bar with its state, reference, name and branch, "Open this page
+ * in" when the current tab is on it, the box picker when more than one machine
+ * has the lane, and its services.
+ */
+export function LaneView({ bridge, lane, siblings, here, live, onBack }: LaneProps) {
   const [flow, setFlow] = useState<Flow | undefined>();
   const picker = useRef<HTMLFieldSetElement>(null);
-  const source = mainSource(lane);
-  const state = source?.state ?? 'idle';
+  const titleId = useId();
+  const { parts, shape } = summary(lane);
   const unserved = lane.served_by === undefined;
   const branch = lane.sources.find((each) => each.branch !== null)?.branch;
   const many = lane.sources.length > 1;
@@ -143,43 +344,38 @@ export function LaneItem({ bridge, lane, siblings, here, live }: LaneProps) {
     : [];
 
   return (
-    <li class={`lane${here ? ' here' : ''}`} aria-current={here ? 'page' : undefined}>
-      <div class="hd">
-        <Shape state={state} />
-        <span class="ref">{lane.ref}</span>
-        <span class="sub">{lane.name}</span>
-        {here && <span class="pill accent">This tab</span>}
-        <span class={`end ${unserved ? 'warn' : wordClass(state)}`}>{words(state)}</span>
+    <section class="lane" aria-labelledby={titleId}>
+      {onBack && (
+        <button type="button" class="text-button back" onClick={onBack}>
+          <Chevron />
+          All lanes
+        </button>
+      )}
+      <div class="bar">
+        {/* The focus lands here when the lane opens from the list, so a screen reader names it. */}
+        <h2 id={titleId} class="title" tabIndex={-1}>
+          <span class={`st ${shape}`} aria-hidden="true" />
+          <span class="ref lane-ref">{lane.ref}</span>
+          <span class="sub" title={lane.name}>
+            {lane.name}
+          </span>
+        </h2>
+        <SummaryText parts={parts} class="end" />
       </div>
       {((branch && branch !== lane.name) || (!many && lane.served_by)) && (
         <p class="meta">
-          {branch && branch !== lane.name && <span class="branch">{branch}</span>}
+          {branch && branch !== lane.name && (
+            <span class="branch-of">
+              Branch{' '}
+              <span class="branch" title={branch}>
+                {branch}
+              </span>
+            </span>
+          )}
           {!many && lane.served_by && <span>Served by {lane.served_by}</span>}
         </p>
       )}
       {unserved && <Unserved lane={lane} />}
-      {lane.routes.length > 0 && (
-        <ul class="routes">
-          {lane.routes.map((route) => {
-            const url = openUrl(route);
-            return (
-              <li key={route.host}>
-                {url ? (
-                  <RouteLink bridge={bridge} url={url} />
-                ) : (
-                  <span class="wild" title="A wildcard host, which has no single page to open">
-                    {route.host}
-                  </span>
-                )}
-                <span class="sec">{route.service}</span>
-                {route.state !== 'ready' && (
-                  <span class={wordClass(route.state)}>{words(route.state)}</span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
       {targets.length > 0 && (
         <div class="open">
           <p class="label">Open this page in</p>
@@ -188,11 +384,11 @@ export function LaneItem({ bridge, lane, siblings, here, live }: LaneProps) {
               <button
                 key={other.ref}
                 type="button"
-                class="chip"
+                class="text-button chip"
                 title={url}
                 onClick={() => bridge.open(url)}
               >
-                <span class="ref">{other.ref}</span>
+                <span class="ref chip-ref">{other.ref}</span>
                 <span class="sec">{other.name}</span>
               </button>
             ))}
@@ -206,7 +402,7 @@ export function LaneItem({ bridge, lane, siblings, here, live }: LaneProps) {
             <button
               key={each.box ?? ''}
               type="button"
-              class="seg"
+              class="text-button seg"
               aria-pressed={each.serving}
               disabled={!live || busy || each.serving}
               title={each.skipped ? skipWords(each.skipped.cause) : words(each.state)}
@@ -214,7 +410,7 @@ export function LaneItem({ bridge, lane, siblings, here, live }: LaneProps) {
             >
               {/* The title carries the state, so the name stays the machine's. */}
               <span class={`st ${shapeOf(each.state)}`} aria-hidden="true" />
-              {each.box ?? 'This machine'}
+              <span class="seg-name">{each.box ?? 'This machine'}</span>
             </button>
           ))}
         </fieldset>
@@ -229,7 +425,8 @@ export function LaneItem({ bridge, lane, siblings, here, live }: LaneProps) {
           onClose={close}
         />
       )}
-    </li>
+      <ServiceTable bridge={bridge} lane={lane} here={here} />
+    </section>
   );
 }
 

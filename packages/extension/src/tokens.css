@@ -1,49 +1,99 @@
 /*
- * The devlanes palette from crates/mcp-ui/ui/src/styles/_tokens.scss in devlanes:
- * light is the website's page, dark its terminal window with the TUI's state tones.
- * Keep the values equal to that file. The popup and the login menu share it.
+ * The devlanes website's palette and type, from src/styles/_tokens.scss and design.md in
+ * devlanes-run/website: surface, text, muted text, border, paint and focus follow it in both
+ * schemes. The state tones come from devlanes' mcp-ui tokens, since the website has none. The
+ * popup and the login menu share this file.
  */
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 400;
+  /* The fonts ship with the extension and are preloaded, so the text waits for them instead of
+   * jumping when they arrive. */
+  font-display: block;
+  src: url("@fontsource/overpass/files/overpass-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url("@fontsource/overpass/files/overpass-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/overpass/files/overpass-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
+  font-weight: 900;
+  font-display: block;
+  src: url("@fontsource/overpass/files/overpass-latin-900-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/jetbrains-mono/files/jetbrains-mono-latin-700-normal.woff2") format("woff2");
+}
+
 :root {
   --surface: #e9e7e1;
   --ink: #24231f;
   --muted: #63615a;
-  --tertiary: #7a776f;
   --line: #d1cfc7;
+  --paint: #f5c542;
+  /* Text on paint, and the website's darker paint for the current item on the light theme. */
+  --on-paint: #1a1917;
+  --current: #8a6600;
+  /* The website's terminal, which its code blocks use in both schemes. */
+  --terminal: #1a1917;
+  --terminal-ink: #e8e6df;
+  /* From mcp-ui: the shape of an idle or unknown state, and the state tones. */
+  --tertiary: #7a776f;
   --info: #2f5f8f;
   --warning: #8a6400;
   --error: #b42318;
   --success: #2a6e47;
+  /* The website's focus ring, the same in both schemes. */
   --focus: #a77900;
   --bars: #3d3b36;
-  --paint: #f5c542;
-  --on-paint: #24231f;
-  --well: #dedcd5;
-  /* The website's Overpass and JetBrains Mono aren't bundled, so the stacks name what renders. */
-  --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --prose: system-ui, -apple-system, "Segoe UI", sans-serif;
-
-  --hover: color-mix(in srgb, var(--ink) 7%, transparent);
-  --rule: 1px solid color-mix(in srgb, var(--ink) 10%, transparent);
-  --here: color-mix(in srgb, var(--paint) 16%, transparent);
+  --mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --prose: Overpass, system-ui, sans-serif;
+  /* The website draws its rules dashed, in the border colour. */
+  --rule: 1px dashed var(--line);
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface: #1a1917;
-    --ink: #e8e6df;
-    --muted: #a39e91;
+    --surface: #22211e;
+    --ink: #f2f0ea;
+    --muted: #b0ada3;
+    --line: #4c4941;
+    --current: #f5c542;
     --tertiary: #857f73;
-    --line: #5a554b;
     --info: #6ca8e8;
     --warning: #e8a13c;
     --error: #e5584a;
     --success: #4cbf7f;
-    --focus: #f5c542;
     --bars: #c9c6bd;
-    /* The terminal's title bar, the dark well of the mcp-ui card. */
-    --well: #22211f;
-    --rule: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
-    --here: color-mix(in srgb, var(--paint) 9%, transparent);
   }
 }
