@@ -1,4 +1,6 @@
 name: Publish
+# release.yml finds earlier publish runs of a tag by this title.
+run-name: ${{ inputs.dry_run && format('Publish dry run {0}', github.ref_name) || format('Publish {0}', github.ref_name) }}
 
 # Uploads a tagged version to the Chrome Web Store and submits it for review.
 # release.yml dispatches it on the new v<version> tag. To retry a version, run
@@ -41,6 +43,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # main's history, to check that the tag's commit is on it.
+          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -57,6 +61,11 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ "$DRY_RUN" != true ] && { [ "$GITHUB_REF_TYPE" != tag ] || [ "$GITHUB_REF" != "refs/tags/v$version" ]; }; then
             echo "::error::Publish runs on the tag of the committed version, v$version, not on $GITHUB_REF. Run gh workflow run publish.yml --ref v$version."
+            exit 1
+          fi
+          # The tag ruleset already limits who can push v* tags.
+          if [ "$DRY_RUN" != true ] && ! git merge-base --is-ancestor HEAD origin/main; then
+            echo "::error::$GITHUB_REF points at $GITHUB_SHA, which isn't on main. Only a release merged into main is published."
             exit 1
           fi
 
