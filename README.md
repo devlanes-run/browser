@@ -39,7 +39,7 @@ The extension talks to devlanes through native messaging. The browser starts the
 
 ## Install
 
-Install the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee). Brave and Chromium install it from the same page. Edge does too, once you turn on "Allow extensions from other stores". The browser keeps the extension up to date.
+Install the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee). Brave and Chromium install it from the same page. Edge does too: select Allow when it asks to allow extensions from other stores. The browser keeps the extension up to date.
 
 The extension needs devlanes 0.17.0 or later. Run `devlanes setup` to register devlanes as the extension's native host, then reopen the popup. [Use the browser extension](https://devlanes.run/docs/how-to/use-the-browser-extension/) lists the browsers setup registers and shows how to add another Chromium browser.
 
