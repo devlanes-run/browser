@@ -205,13 +205,16 @@ function Lanes({ snapshot, bridge }: LanesProps) {
   if (view && page !== undefined && pick !== null) {
     shown = pick === undefined ? ruled : findLane(view, pick);
   }
-  const gone = ready && typeof pick === 'string' && shown === undefined;
+  const gone = ready && typeof pick === 'string' && shown === undefined ? pick : undefined;
+  // Effects run after the paint, so a click can pick a lane before this runs. The updates
+  // only change the pick they were computed from, so they never undo that click.
   useEffect(() => {
     if (ready && pick === undefined) {
-      setPick(ruled?.lane.ref ?? null);
-    } else if (gone) {
+      const chosen = ruled?.lane.ref ?? null;
+      setPick((current) => (current === undefined ? chosen : current));
+    } else if (gone !== undefined) {
       // The list stays when the lane comes back, so it doesn't swap under the user either.
-      setPick(null);
+      setPick((current) => (current === gone ? null : current));
     }
   }, [ready, pick, ruled?.lane.ref, gone]);
 
