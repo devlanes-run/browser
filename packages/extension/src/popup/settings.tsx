@@ -15,16 +15,13 @@ interface SwitchProps {
   hint: string;
 }
 
-/** One login setting as a switch. */
+/** One login setting as a checkbox, with its whole label as the click target. */
 function Switch({ name, label, on, bridge, hint }: SwitchProps) {
   return (
     <label class="switch">
-      <span class="name">{label}</span>
       <input
         type="checkbox"
-        role="switch"
         checked={on}
-        aria-checked={on}
         aria-describedby={hint}
         onChange={(event) => {
           bridge
@@ -32,6 +29,7 @@ function Switch({ name, label, on, bridge, hint }: SwitchProps) {
             .catch((error) => console.error(error));
         }}
       />
+      <span class="name">{label}</span>
     </label>
   );
 }

@@ -1,4 +1,5 @@
 import type { Lane, Project, View } from '@devlanes/protocol';
+import { Fragment } from 'preact';
 import { mainSource } from '../lanes';
 import { stateCounts } from '../services';
 import { type ShapeName, shapeOf, wordClass, words } from './words';
@@ -43,10 +44,11 @@ export function SummaryText({ parts, class: name }: { parts: Summary['parts']; c
   return (
     <span class={name}>
       {parts.map(({ text, tone }, index) => (
-        <span key={text} class={tone}>
-          {index > 0 && ', '}
-          {text}
-        </span>
+        // The comma stays in the muted text, so only the count itself takes its state's tone.
+        <Fragment key={text}>
+          {index > 0 && <span class="sec">, </span>}
+          <span class={tone}>{text}</span>
+        </Fragment>
       ))}
     </span>
   );
