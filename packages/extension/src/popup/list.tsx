@@ -95,7 +95,6 @@ export function LaneList({ view, tab, onPick }: ListProps) {
                       <span class="sub" title={lane.name}>
                         {lane.name}
                       </span>
-                      {here && <span class="pill accent">This tab</span>}
                     </span>
                     <SummaryText parts={parts} class="count" />
                     <Chevron />

@@ -119,7 +119,7 @@ export function App({ bridge }: { bridge: Bridge }) {
       <header class="top">
         <Mark />
         <span class="brand">devlanes</span>
-        {snapshot.devlanes && <span class="ver ter">{snapshot.devlanes}</span>}
+        {snapshot.devlanes && <span class="ver">{snapshot.devlanes}</span>}
         <span class="end" role="status">
           <span class={`st ${head.shape}`} aria-hidden="true" />
           <span>{head.word}</span>

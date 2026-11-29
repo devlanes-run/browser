@@ -39,6 +39,9 @@ function Command({ bridge, command }: { bridge: Bridge; command: string }) {
   }, [copied]);
   return (
     <li class="cmd">
+      <span class="prompt" aria-hidden="true">
+        $
+      </span>
       <code>{command}</code>
       <button
         type="button"
@@ -260,7 +263,7 @@ function ServiceTable({
           {idle.length > 0 && (
             <button
               type="button"
-              class="more"
+              class="text-button more"
               aria-expanded={idleShown}
               aria-controls={idleShown ? idleId : undefined}
               onClick={() => setIdleShown(!idleShown)}
@@ -343,7 +346,7 @@ export function LaneView({ bridge, lane, siblings, here, live, onBack }: LanePro
   return (
     <section class="lane" aria-labelledby={titleId}>
       {onBack && (
-        <button type="button" class="back" onClick={onBack}>
+        <button type="button" class="text-button back" onClick={onBack}>
           <Chevron />
           All lanes
         </button>
@@ -381,11 +384,11 @@ export function LaneView({ bridge, lane, siblings, here, live, onBack }: LanePro
               <button
                 key={other.ref}
                 type="button"
-                class="chip"
+                class="text-button chip"
                 title={url}
                 onClick={() => bridge.open(url)}
               >
-                <span class="ref">{other.ref}</span>
+                <span class="ref chip-ref">{other.ref}</span>
                 <span class="sec">{other.name}</span>
               </button>
             ))}
@@ -399,7 +402,7 @@ export function LaneView({ bridge, lane, siblings, here, live, onBack }: LanePro
             <button
               key={each.box ?? ''}
               type="button"
-              class="seg"
+              class="text-button seg"
               aria-pressed={each.serving}
               disabled={!live || busy || each.serving}
               title={each.skipped ? skipWords(each.skipped.cause) : words(each.state)}
@@ -407,7 +410,7 @@ export function LaneView({ bridge, lane, siblings, here, live, onBack }: LanePro
             >
               {/* The title carries the state, so the name stays the machine's. */}
               <span class={`st ${shapeOf(each.state)}`} aria-hidden="true" />
-              {each.box ?? 'This machine'}
+              <span class="seg-name">{each.box ?? 'This machine'}</span>
             </button>
           ))}
         </fieldset>
