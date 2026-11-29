@@ -126,6 +126,25 @@ test('the lane view goes to the lane list when its lane leaves the view', async 
     'the lane list without acme@1'
   );
   expect(await popup.texts('.row .ref')).toEqual(['acme@0', 'shop@0']);
+  await popup.waitFor(
+    () => (document.activeElement as HTMLElement | null)?.dataset.ref === 'acme@0',
+    undefined,
+    'the focus on the first lane row'
+  );
+});
+
+test("the popup opens the tab's lane once a view with it arrives", async ({ launch }) => {
+  const lab = await launch({ scenario: { view: { boxes: [], projects: [] } } });
+  await lab.connected();
+  const popup = await lab.popup(await lab.open('https://app.acme1.localhost/'));
+  await popup.waitForText('devlanes has no projects yet.');
+
+  lab.host.send({ event: 'view', data: LOCAL });
+  await popup.waitFor(
+    () => document.querySelector('.lane .title .ref')?.textContent === 'acme@1',
+    undefined,
+    'the lane view of acme@1'
+  );
 });
 
 test('the lane view stays when a second lane appears', async ({ launch }) => {

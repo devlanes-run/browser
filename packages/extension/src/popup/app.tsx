@@ -207,16 +207,27 @@ function Lanes({ snapshot, bridge }: LanesProps) {
   }
   const gone = ready && typeof pick === 'string' && shown === undefined ? pick : undefined;
   // Effects run after the paint, so a click can pick a lane before this runs. The updates
-  // only change the pick they were computed from, so they never undo that click.
+  // only change the pick they were computed from, so they never undo that click. Only a lane
+  // gets pinned: while the rule gives the list, a later view can still open the tab's lane.
   useEffect(() => {
-    if (ready && pick === undefined) {
-      const chosen = ruled?.lane.ref ?? null;
+    if (ruled) {
+      const chosen = ruled.lane.ref;
       setPick((current) => (current === undefined ? chosen : current));
     } else if (gone !== undefined) {
+      // The lane view goes away under the focus, so it moves to the list, unless it was
+      // somewhere else such as the header.
+      const active = document.activeElement;
+      if (
+        !active ||
+        active === document.body ||
+        body.current?.querySelector('.lane')?.contains(active)
+      ) {
+        focus.current = '.list .row';
+      }
       // The list stays when the lane comes back, so it doesn't swap under the user either.
       setPick((current) => (current === gone ? null : current));
     }
-  }, [ready, pick, ruled?.lane.ref, gone]);
+  }, [ruled?.lane.ref, gone]);
 
   /** Opens the lane view of `lane`, with the focus on its name. */
   const open = (lane: Lane) => {
