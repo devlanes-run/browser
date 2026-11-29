@@ -37,24 +37,28 @@ When you sign in on a lane, the extension saves the username and password and of
 
 The extension talks to devlanes through native messaging. The browser starts the devlanes binary as a native host, and the host passes a short list of requests to the daemon. Nothing listens on a port, and the extension never receives environments, secrets or logs.
 
+## Install
+
+Install the extension from the [Chrome Web Store](https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee). Brave and Chromium install it from the same page. Edge does too, once you turn on "Allow extensions from other stores". The browser keeps the extension up to date.
+
+The extension needs devlanes 0.17.0 or later. Run `devlanes setup` to register devlanes as the extension's native host, then reopen the popup. [Use the browser extension](https://devlanes.run/docs/how-to/use-the-browser-extension/) lists the browsers setup registers and shows how to add another Chromium browser.
+
 ## Build and load
 
-You need Node.js 24.16 or later and pnpm 12.6.
+To change the extension, build it and load it in place of the store install. You need Node.js 24.16 or later and pnpm 12.6.
 
 ```sh
 pnpm install
 pnpm build
 ```
 
-Open `chrome://extensions` (`edge://extensions` in Edge), turn on Developer mode, click "Load unpacked" and pick `apps/chromium/dist`. The extension id is always `konofbnhgejkgkonkleipkkpkphbfgee`. The manifest carries the public key of the extension's Chrome Web Store item, so an unpacked build gets the same id as a store install.
-
-The extension needs devlanes 0.16.0 or later. Run `devlanes setup` to register devlanes as the extension's native host, then reopen the popup. [Use the browser extension](https://devlanes.run/docs/how-to/use-the-browser-extension/) lists the browsers setup registers and shows how to add another Chromium browser.
+Open `chrome://extensions` (`edge://extensions` in Edge), turn on Developer mode, click "Load unpacked" and pick `apps/chromium/dist`. The extension id is always `konofbnhgejkgkonkleipkkpkphbfgee`. The manifest carries the public key of the extension's Chrome Web Store item, so an unpacked build gets the same id as a store install and `devlanes setup` covers both.
 
 `pnpm zip` packs the build into `apps/chromium/artifacts/`.
 
 ## Chrome Web Store
 
-The extension id comes from the store listing, which isn't public yet. `pnpm zip-store` writes the zip to upload to `apps/chromium/artifacts/devlanes-<version>-store.zip`. Its manifest has no `key`, because the store refuses an upload that has one. The listing's privacy policy is https://devlanes.run/privacy/.
+The extension is listed at https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee. `pnpm zip-store` writes the zip to upload to `apps/chromium/artifacts/devlanes-<version>-store.zip`. Its manifest has no `key`, because the store refuses an upload that has one. The listing's privacy policy is https://devlanes.run/privacy/.
 
 ## Develop
 
