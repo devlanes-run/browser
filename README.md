@@ -33,7 +33,7 @@
 
 <br />
 
-This is the browser extension for [devlanes](https://github.com/devlanes-run/devlanes). Its popup shows the services of the current tab's lane and lists your projects and lanes, and it fills test logins on every lane of a project.
+This is the browser extension for [devlanes](https://github.com/devlanes-run/devlanes). Its popup shows the services of the current tab's lane and lists your projects and lanes. It also fills test logins on every lane of a project.
 
 ## Install
 
@@ -45,7 +45,7 @@ For a browser that setup doesn't register, see [Use the browser extension](https
 
 ## Features
 
-- [The popup](https://devlanes.run/docs/how-to/use-the-browser-extension/#open-the-popup) opens on the lane of the current tab, one row per service with its URLs. Idle services stay hidden until you show them. "All lanes" lists every project and lane.
+- [The popup](https://devlanes.run/docs/how-to/use-the-browser-extension/#open-the-popup) opens on the lane of the current tab and shows one row per service with its URLs. Idle services stay hidden until you show them. "All lanes" lists every project and lane.
 - ["Open this page in"](https://devlanes.run/docs/how-to/use-the-browser-extension/#open-this-page-in-another-lane) opens the current page on another lane with the same path, query and hash.
 - When a remote box also has a lane, [you pick which machine serves it](https://devlanes.run/docs/how-to/use-the-browser-extension/#switch-which-box-serves-a-lane).
 - The toolbar badge shows the lane number of the current tab.
