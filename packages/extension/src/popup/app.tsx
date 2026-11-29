@@ -9,8 +9,9 @@ import { Cross, LaneItem } from './lane';
 import { LoginSettings } from './settings';
 import { boxDown, type ShapeName } from './words';
 
-/** Where the protocol mismatch text sends people for a newer extension. */
-const REPOSITORY = 'https://github.com/devlanes-run/browser';
+/** The store listing, where the protocol mismatch text sends people for a newer extension. */
+const STORE_LISTING =
+  'https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee';
 
 /** The short word and the shape of each status, for the header. */
 const STATUS: Record<Status['state'], { word: string; shape: ShapeName }> = {
@@ -72,13 +73,13 @@ function StatusLine({ status, bridge }: { status: Status; bridge: Bridge }) {
           This version of devlanes is newer than the extension. Update the extension from{' '}
           <a
             class="lk"
-            href={REPOSITORY}
+            href={STORE_LISTING}
             onClick={(event) => {
               event.preventDefault();
-              bridge.open(REPOSITORY);
+              bridge.open(STORE_LISTING);
             }}
           >
-            devlanes-run/browser
+            the Chrome Web Store
           </a>
           , then reopen this popup.
         </p>
