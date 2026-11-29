@@ -52,6 +52,7 @@ try {
       // which a full-page shot would show with the sticky header partway down.
       await page.mouse.move(0, 0);
       await page.evaluate(() => window.scrollTo(0, 0));
+      await page.evaluate(() => document.fonts.ready);
       const file = `${out}${preview.name}-${colorScheme}.png`;
       await page.screenshot({ path: file, fullPage: true });
       console.log(file);

@@ -11,7 +11,8 @@ export default defineConfig({
     title: 'devlanes popup preview'
   },
   output: {
-    distPath: { root: 'preview/dist' },
+    // The stylesheets sit at the root, since the font URLs in them are relative to the page.
+    distPath: { root: 'preview/dist', css: '' },
     // Relative paths let the screenshots load the build from file:// without a server.
     assetPrefix: './',
     overrideBrowserslist: ['chrome >= 120']
