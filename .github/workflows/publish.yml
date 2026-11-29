@@ -232,18 +232,20 @@ jobs:
         run: |
           item="https://chromewebstore.googleapis.com/v2/publishers/$PUBLISHER_ID/items/$ITEM_ID"
 
-          status() {
-            curl --fail-with-body -sS -H "Authorization: Bearer $TOKEN" "$item:fetchStatus"
-          }
-
-          submitted() {
-            status | jq -r ".submittedItemRevisionStatus.$1 // empty"
+          # Sets $status, and stops with the store's error body when the call fails. It runs
+          # outside a command substitution so the ::error:: line reaches the log.
+          fetch_status() {
+            if ! status=$(curl --fail-with-body -sS -H "Authorization: Bearer $TOKEN" "$item:fetchStatus"); then
+              echo "::error::The Chrome Web Store's fetchStatus failed: $status"
+              exit 1
+            fi
           }
 
           # A newer version replaces one still in review. An approved version waiting to be
           # published is left for the owner to publish or cancel.
-          state=$(submitted state)
-          pending=$(submitted 'distributionChannels[0].crxVersion')
+          fetch_status
+          state=$(jq -r '.submittedItemRevisionStatus.state // empty' <<<"$status")
+          pending=$(jq -r '.submittedItemRevisionStatus.distributionChannels[0].crxVersion // empty' <<<"$status")
           if [ "$state" = STAGED ]; then
             echo "::error::The Chrome Web Store holds an approved submission of $pending that isn't published yet. Publish or cancel it in the Developer Dashboard, then run gh workflow run publish.yml --ref v$VERSION."
             exit 1
@@ -259,7 +261,8 @@ jobs:
             fi
             curl --fail-with-body -sS -X POST -H "Authorization: Bearer $TOKEN" -d '' "$item:cancelSubmission"
             for _ in $(seq 30); do
-              state=$(submitted state)
+              fetch_status
+              state=$(jq -r '.submittedItemRevisionStatus.state // empty' <<<"$status")
               [ "$state" = PENDING_REVIEW ] || break
               sleep 10
             done
@@ -279,7 +282,8 @@ jobs:
           for _ in $(seq 60); do
             [ "$state" = IN_PROGRESS ] || break
             sleep 10
-            state=$(status | jq -r .lastAsyncUploadState)
+            fetch_status
+            state=$(jq -r .lastAsyncUploadState <<<"$status")
           done
           if [ "$state" != SUCCEEDED ]; then
             echo "::error::The upload ended as $state. The Developer Dashboard's Package tab shows why."
