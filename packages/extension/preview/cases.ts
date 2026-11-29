@@ -17,6 +17,8 @@ export interface Case {
   answer?: (method: UseMethod) => UseReply;
   /** What the screenshot clicks first, by accessible name. */
   clicks?: string[];
+  /** What shows once the clicks took effect. Without it, a switch's answer or the settings. */
+  settled?: string;
   /** The button the screenshot gives keyboard focus last, by accessible name. */
   focus?: string;
   /** The login settings and saved logins. Without it, both settings are on and two projects have logins. */
@@ -208,6 +210,37 @@ const RUNNING_HERE: View = {
   ]
 };
 
+/** The idle services of {@link CHECKOUT}, one route each. */
+const IDLE = ['docs', 'mail', 'storybook', 'metrics', 'search', 'cron', 'exports', 'webhooks'];
+
+/** A lane as a real project has it: services on several hosts, one starting, one failed, idle ones. */
+const CHECKOUT = lane('acme', 1, {
+  name: 'feat-checkout',
+  served_by: null,
+  sources: [local('running', 'feat/checkout')],
+  routes: [
+    route('app.acme1.localhost', 'web'),
+    route('admin.acme1.localhost', 'web'),
+    route('api.acme1.localhost', 'api'),
+    route('auth.acme1.localhost', 'auth'),
+    route('jobs.acme1.localhost', 'worker', 'starting'),
+    route('billing.acme1.localhost', 'billing', 'failed'),
+    route('*.sites.acme1.localhost', 'sites'),
+    ...IDLE.map((service) => route(`${service}.acme1.localhost`, service, 'idle'))
+  ]
+});
+
+const LANE_VIEW: View = {
+  boxes: [],
+  projects: [
+    {
+      name: 'acme',
+      lanes: [ACME_LOCAL[0] as Lane, CHECKOUT, ACME_LOCAL[2] as Lane, ACME_LOCAL[3] as Lane]
+    },
+    SHOP
+  ]
+};
+
 const running: Snapshot['status'] = { state: 'running' };
 
 /** A switch of acme@0 to fork-b that went through. */
@@ -227,6 +260,28 @@ export const CASES: Case[] = [
     title: 'Local lanes only',
     snapshot: { status: running, devlanes: '0.17.0', view: LOCAL_VIEW, notices: [] },
     page: 'https://app.acme.localhost/orders?page=2#latest'
+  },
+  {
+    name: 'lane',
+    title: "The tab's lane with many services",
+    snapshot: { status: running, devlanes: '0.17.0', view: LANE_VIEW, notices: [] },
+    page: 'https://admin.acme1.localhost/orders/7'
+  },
+  {
+    name: 'lane-idle',
+    title: "The tab's lane with its idle services shown",
+    snapshot: { status: running, devlanes: '0.17.0', view: LANE_VIEW, notices: [] },
+    page: 'https://admin.acme1.localhost/orders/7',
+    clicks: [`Show ${IDLE.length} idle services`],
+    settled: '.more[aria-expanded="true"]'
+  },
+  {
+    name: 'lane-list',
+    title: 'Every lane, from the lane of the tab',
+    snapshot: { status: running, devlanes: '0.17.0', view: LANE_VIEW, notices: [] },
+    page: 'https://admin.acme1.localhost/orders/7',
+    clicks: ['All lanes'],
+    settled: '.list'
   },
   {
     name: 'boxes',
