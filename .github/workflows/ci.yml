@@ -16,6 +16,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          # A pull request's merge commit and its base, for the change intent check.
+          fetch-depth: 2
 
       - name: Setup pnpm
         uses: pnpm/setup@v3
@@ -25,6 +28,22 @@ jobs:
 
       - name: Lint
         run: pnpm lint-ci
+
+      - name: Check the change intents
+        run: pnpm change check
+
+      # The release pull request consumes intents and gets CI through a dispatch, so this
+      # only runs for pull_request events. Paths outside this list don't ship in the extension.
+      - name: Require a change intent
+        if: github.event_name == 'pull_request'
+        run: |
+          shipped=$(git diff --name-only HEAD^1 HEAD -- apps/chromium/manifest.ts apps/chromium/manifest-plugin.ts \
+            apps/chromium/rsbuild.config.ts apps/chromium/public packages/extension/src packages/protocol/src)
+          intents=$(git diff --name-only --diff-filter=A HEAD^1 HEAD -- '.changeset/*.md')
+          if [ -n "$shipped" ] && [ -z "$intents" ]; then
+            echo "::error::This pull request changes the extension but adds no change intent. Run pnpm change to record one, or pnpm change --bump none --summary \"<why>\" @devlanes/chromium if it needs no release."
+            exit 1
+          fi
 
       - name: Build code
         run: pnpm build

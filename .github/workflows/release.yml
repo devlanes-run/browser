@@ -1,0 +1,155 @@
+name: Release
+
+# Runs on every push to main.
+# - release-pr: while change intents are pending, `pnpm version -r` runs on the
+#   branch release/main, and the "Release" pull request shows the result.
+# - tag: once that pull request merges, the new version has a changelog section
+#   and no tag. The job tags it, creates the GitHub release with the zip and
+#   dispatches publish.yml on the tag.
+#
+# Everything here uses GITHUB_TOKEN. GitHub starts no workflow for what that
+# token pushes or opens, so the jobs dispatch ci.yml and publish.yml
+# themselves, and dispatches do start runs.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A newer push must not cancel a run that is tagging a release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-pr:
+    name: Update the release pull request
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup pnpm
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          install: true
+
+      - name: Apply the change intents
+        id: version
+        run: |
+          before=$(node -p "require('./apps/chromium/package.json').version")
+          pnpm version -r
+          after=$(node -p "require('./apps/chromium/package.json').version")
+          # Intents that all decline a release (`--bump none`) wait for the next real one.
+          if [ "$before" != "$after" ]; then
+            echo "version=$after" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push release/main and open the pull request
+        if: steps.version.outputs.version != ''
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git switch -C release/main
+          git add -A
+          git commit -m "Release $VERSION"
+          git push --force origin release/main
+
+          {
+            echo "Merging this releases the extension $VERSION. The release workflow then tags v$VERSION, creates the GitHub release and publishes it on the Chrome Web Store."
+            echo
+            awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / && found { exit } found' apps/chromium/CHANGELOG.md
+          } > "$RUNNER_TEMP/body.md"
+
+          pr=$(gh pr list --head release/main --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --title "Release $VERSION" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --head release/main --base main --title "Release $VERSION" --body-file "$RUNNER_TEMP/body.md"
+          fi
+
+          # The ruleset needs CI on the pull request. Runs from its pull_request event wait for
+          # approval, because GITHUB_TOKEN opened it. A dispatched run reports the same check
+          # names on the same commit.
+          gh workflow run ci.yml --ref release/main
+
+      - name: Close a release pull request with nothing to release
+        if: steps.version.outputs.version == ''
+        run: |
+          pr=$(gh pr list --head release/main --base main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr close "$pr" --comment "No pending change intent bumps the extension any more." --delete-branch
+          fi
+
+  tag:
+    name: Tag and release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Find an untagged release
+        id: release
+        run: |
+          version=$(node -p "require('./apps/chromium/package.json').version")
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "v$version is already tagged."
+            exit 0
+          fi
+          # Only a release pull request writes a changelog section. 0.1.0 was uploaded to the
+          # store by hand and has none, so it gets no tag.
+          if ! grep -qxF "## $version" apps/chromium/CHANGELOG.md 2> /dev/null; then
+            echo "$version has no section in apps/chromium/CHANGELOG.md, so it wasn't released through a release pull request."
+            exit 0
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Setup pnpm
+        if: steps.release.outputs.version != ''
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          install: true
+
+      - name: Build the zip
+        if: steps.release.outputs.version != ''
+        run: pnpm build && pnpm zip
+
+      - name: Tag, release and publish
+        if: steps.release.outputs.version != ''
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          {
+            awk -v heading="## $VERSION" '$0 == heading { found = 1; next } /^## / && found { exit } found' apps/chromium/CHANGELOG.md
+            echo
+            echo "Install it from the [Chrome Web Store](https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee) once the store approves this version."
+            echo "\`devlanes-$VERSION.zip\` is the same build with the manifest \`key\`. Unzip it and load it unpacked in \`chrome://extensions\` to get the store's extension id, \`konofbnhgejkgkonkleipkkpkphbfgee\`."
+          } > "$RUNNER_TEMP/notes.md"
+
+          git tag "v$VERSION" "$GITHUB_SHA"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" "apps/chromium/artifacts/devlanes-$VERSION.zip" \
+            --verify-tag --title "v$VERSION" --notes-file "$RUNNER_TEMP/notes.md"
+          gh workflow run publish.yml --ref "v$VERSION"
+          echo "::notice::Released v$VERSION and started publish.yml on it."
