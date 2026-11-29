@@ -4,7 +4,7 @@ The extension is a pnpm workspace built with rsbuild and Preact. `AGENTS.md` has
 
 ## Setup
 
-You need Node.js 24.16 or later and pnpm 12.6.
+You need Node.js 24.16 or later and pnpm 12.23.0.
 
 ```sh
 pnpm install
