@@ -25,6 +25,14 @@
 @font-face {
   font-family: Overpass;
   font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url("@fontsource/overpass/files/overpass-latin-700-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Overpass;
+  font-style: normal;
   font-weight: 900;
   font-display: block;
   src: url("@fontsource/overpass/files/overpass-latin-900-normal.woff2") format("woff2");

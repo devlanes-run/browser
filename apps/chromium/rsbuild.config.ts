@@ -16,6 +16,7 @@ const FONTS: Record<string, string[]> = {
   popup: [
     'overpass-latin-400-normal.woff2',
     'overpass-latin-600-normal.woff2',
+    'overpass-latin-700-normal.woff2',
     'overpass-latin-900-normal.woff2',
     'jetbrains-mono-latin-400-normal.woff2',
     'jetbrains-mono-latin-700-normal.woff2'
