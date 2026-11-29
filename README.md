@@ -9,8 +9,8 @@
 <br />
 
 <p align="center" title="devlanes">
-  <a href="https://devlanes.run" target="_blank" rel="noopener noreferrer">
-    <img src="https://devlanes.run/assets/banner.png" alt="devlanes: Sandboxes for your agents. localhost for you." />
+  <a href="https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee" target="_blank" rel="noopener noreferrer">
+    <img src="https://devlanes.run/assets/chrome-web-store/promo-marquee-1400x560.png" alt="devlanes browser extension: your lanes in the browser" />
   </a>
 </p>
 
