@@ -169,15 +169,31 @@ jobs:
             echo "$version has no section in apps/chromium/CHANGELOG.md, so it wasn't released through a release pull request."
             exit 0
           fi
-          # The release is the commit that set the version, never a later one, so a run
-          # that starts after more changes merged still tags what the release pull request held.
-          sha=$(git log -1 --format=%H -G"\"version\": \"$version\"" -- apps/chromium/package.json)
+          # The release is the commit that set the version, so a run that starts after more
+          # changes merged still releases what the release pull request held.
+          versioned=$(git log -1 --format=%H -G"\"version\": \"$version\"" -- apps/chromium/package.json)
+          # A later commit may carry the tag instead when these paths, everything the
+          # build reads, are the same as in the commit that set the version.
+          build=(apps packages package.json pnpm-lock.yaml pnpm-workspace.yaml)
 
           # On a missing ref, `gh api` prints the error JSON to stdout, so a failure must
           # discard what it printed instead of keeping it.
           tagged=$(gh api "repos/$GH_REPO/git/ref/tags/v$version" --jq .object.sha 2> /dev/null) || tagged=""
-          if [ -n "$tagged" ] && [ "$tagged" != "$sha" ]; then
-            echo "::error::v$version points at $tagged, not at $sha, the commit that set the version. Check the tag by hand."
+          if [ -n "$tagged" ]; then
+            if ! git diff --quiet "$versioned" "$tagged" -- "${build[@]}"; then
+              echo "::error::v$version points at $tagged, which builds differently from $versioned, the commit that set the version. Check the tag by hand."
+              exit 1
+            fi
+            sha=$tagged
+          elif git diff --quiet "$versioned" "$GITHUB_SHA" -- .github/workflows; then
+            sha=$versioned
+          elif git diff --quiet "$versioned" "$GITHUB_SHA" -- "${build[@]}"; then
+            # GitHub refuses GITHUB_TOKEN a ref on an older commit whose workflow files differ
+            # from main's, because that needs the `workflows` permission, which the token can't
+            # have. The pushed commit builds the same extension, so it carries the tag.
+            sha=$GITHUB_SHA
+          else
+            echo "::error::v$version needs a tag on $versioned, but GITHUB_TOKEN can't create it: the workflows changed since, and so did the extension's files. Create the tag with gh api repos/$GH_REPO/git/refs -f ref=refs/tags/v$version -f sha=$versioned, then rerun this workflow."
             exit 1
           fi
           released=$(gh release view "v$version" --json assets --jq ".assets[].name | select(. == \"devlanes-$version.zip\")" 2> /dev/null) || released=""
@@ -189,7 +205,7 @@ jobs:
               exit 0
             fi
             # A failed publish is retried by a rerun of the release's own run, not by every later push.
-            if [ "$GITHUB_SHA" != "$sha" ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
+            if [ "$GITHUB_SHA" != "$versioned" ] && [ "$GITHUB_SHA" != "$sha" ] && [ "$GITHUB_RUN_ATTEMPT" = 1 ]; then
               echo "::warning::The last publish of v$version failed. Run gh workflow run publish.yml --ref v$version to retry it."
               exit 0
             fi
