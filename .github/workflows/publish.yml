@@ -43,7 +43,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           # main's history, to check that the tag's commit is on it.
@@ -101,7 +101,7 @@ jobs:
 
       # crx.ts runs in the sign job without a checkout.
       - name: Keep the store build
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: store
           path: |
@@ -123,14 +123,14 @@ jobs:
 
     steps:
       - name: Download the store build
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: store
           path: chromium
 
       # crx.ts needs Node's built-in TypeScript support.
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24
 
@@ -178,7 +178,7 @@ jobs:
           fi
 
       - name: Keep the CRX
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: crx
           path: devlanes-${{ needs.build.outputs.version }}.crx
@@ -210,7 +210,7 @@ jobs:
           fi
 
       - name: Download the CRX
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: crx
 

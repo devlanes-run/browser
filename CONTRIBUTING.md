@@ -81,6 +81,8 @@ On each push to `main` with pending intents, `.github/workflows/release.yml` run
 
 `publish.yml` builds the store zip and checks that its version is higher than the store's. In the `crx-signing` environment it signs the zip into a CRX with Chrome's packer and the `CRX_PRIVATE_KEY` secret, and checks the CRX. In the `chrome-web-store` environment it gets a 30-minute Google token through Workload Identity Federation, uploads the CRX with the Chrome Web Store API and submits it for review. When the store still reviews an older version, it cancels that review first, and the summary names the cancelled version. When this version is already in review, the run ends without uploading. An approved version that isn't published yet stops the run, so publish or cancel it in the Developer Dashboard first. The store refuses zip uploads, because the item requires uploads signed with the CRX key. Both environments only accept `v*` tags. To retry a version, run `gh workflow run publish.yml --ref v<version>`. To test the pipeline on a branch, run `gh workflow run publish.yml --ref <branch> -f dry_run=true`, which signs with a throwaway key and uploads nothing.
 
+`release.yml` and `publish.yml` handle the signing key and the store token, so every action in them, `actions/*` included, is pinned to a full commit SHA with its version in a comment. `ci.yml` pins only third-party actions.
+
 ## License
 
 Contributions are licensed under Apache-2.0, the license of this repository.
