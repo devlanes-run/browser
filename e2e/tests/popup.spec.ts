@@ -1,6 +1,6 @@
 import { contentWorld } from '../support/content-world';
 import { expect, type Lab, test } from '../support/extension';
-import { BOXES, LOCAL, WILDCARD } from '../support/views';
+import { BOXES, IDLE_SERVICES, LARGE, LOCAL, WILDCARD } from '../support/views';
 
 /**
  * Every lane tab with its URL and index, in tab order, as the browser has it.
@@ -28,31 +28,74 @@ async function laneUrls(lab: Lab): Promise<string[]> {
 const PAINT = [245, 197, 66, 255];
 const INFO_BLUE = [47, 95, 143, 255];
 
-test('the popup lists lanes with their routes and highlights the current tab', async ({
+/** The name of the service row the current tab is on, or `null`. Runs in the popup. */
+function tabService(): string | null {
+  return document.querySelector('.services [aria-current="page"] .name')?.textContent ?? null;
+}
+
+test('the popup opens on the lane list outside every lane, and a row opens its lane', async ({
   launch
 }) => {
   const lab = await launch({ scenario: { view: LOCAL } });
   await lab.connected();
-  const page = await lab.open('https://app.acme1.localhost/orders');
-  const popup = await lab.popup(page);
+  const popup = await lab.popup(await lab.open('https://other.localhost/'));
 
   await popup.waitFor(
-    () => document.querySelector('.lane.here > .hd .ref')?.textContent === 'acme@1',
+    () => document.querySelectorAll('.list .row').length === 3,
     undefined,
-    'acme@1 as the current tab'
+    'a row for each lane'
   );
-  expect(await popup.texts('.lane > .hd .ref')).toEqual(['acme@0', 'acme@1', 'shop@0']);
-  expect(await popup.texts('.routes a')).toEqual([
-    'app.acme.localhost',
-    'api.acme.localhost',
-    'app.acme1.localhost',
-    'api.acme1.localhost',
-    'shop.localhost'
-  ]);
-  expect(await popup.texts('.lane.here .routes a')).toEqual([
+  expect(await popup.texts('.row .ref')).toEqual(['acme@0', 'acme@1', 'shop@0']);
+  expect(await popup.texts('.list a'), 'the list shows no route').toEqual([]);
+
+  await popup.clickIn('.row', 'acme@1');
+  await popup.waitFor(
+    () => document.querySelector('.lane .title .ref')?.textContent === 'acme@1',
+    undefined,
+    'the lane view of acme@1'
+  );
+  expect(await popup.texts('.services .host')).toEqual([
     'app.acme1.localhost',
     'api.acme1.localhost'
   ]);
+  await popup.waitFor(
+    () => document.activeElement?.classList.contains('title'),
+    undefined,
+    'the focus on the name of acme@1'
+  );
+
+  await popup.click('All lanes');
+  await popup.waitFor(
+    () => (document.activeElement as HTMLElement | null)?.dataset.ref === 'acme@1',
+    undefined,
+    'the focus back on the row of acme@1'
+  );
+});
+
+test('the popup opens on the lane of the tab and hides its idle services until asked', async ({
+  launch
+}) => {
+  const lab = await launch({ scenario: { view: LARGE } });
+  await lab.connected();
+  const popup = await lab.popup(await lab.open('https://admin.acme.localhost/orders'));
+
+  await popup.waitFor(
+    () => document.querySelector('.services .svc .name')?.textContent === 'web',
+    undefined,
+    "the tab's service first"
+  );
+  expect(await popup.evaluate(tabService)).toBe('web');
+  const text = await popup.text();
+  expect(text).toContain(`${IDLE_SERVICES.length} idle services`);
+  expect(text, 'no box that is down shows').not.toContain('fork-a');
+  expect(await popup.texts('.row'), 'the lane list stays closed').toEqual([]);
+  const names = await popup.texts('.services .name');
+  expect(names.some((name) => IDLE_SERVICES.includes(name))).toBe(false);
+
+  await popup.click(`${IDLE_SERVICES.length} idle services`);
+  await expect
+    .poll(() => popup.texts('.services .name'), { message: 'the idle services show last' })
+    .toEqual([...names, ...IDLE_SERVICES]);
 });
 
 test('the badge shows the lane number, with a dot and in blue when a box serves the lane', async ({
@@ -102,7 +145,7 @@ test('"Open this page in" opens the same page on the other lane, next to the cur
     });
 });
 
-test('a wildcard route shows without a link, and a tenant page opens on the other lane', async ({
+test('a tenant page shows its own host for the wildcard, and opens on the other lane', async ({
   launch
 }) => {
   const lab = await launch({ scenario: { view: WILDCARD } });
@@ -110,13 +153,14 @@ test('a wildcard route shows without a link, and a tenant page opens on the othe
   const page = await lab.open('https://t1.sites.acme.localhost/about?x=1#team');
   const popup = await lab.popup(page);
 
-  await popup.waitFor(
-    () => document.querySelector('.lane.here > .hd .ref')?.textContent === 'acme@0',
-    undefined,
-    'acme@0 as the lane of the tenant page'
-  );
-  expect(await popup.texts('.lane.here .routes .wild')).toEqual(['*.sites.acme.localhost']);
-  expect(await popup.texts('.lane.here .routes a')).toEqual(['app.acme.localhost']);
+  await popup.waitFor(tabService, undefined, 'the sites service as the current tab');
+  expect(await popup.evaluate(tabService)).toBe('sites');
+  // The page's own host stands in for the wildcard, which has no page to open.
+  expect(await popup.texts('.services .host')).toEqual([
+    't1.sites.acme.localhost',
+    'app.acme.localhost'
+  ]);
+  expect(await popup.text()).not.toContain('*.sites');
 
   await popup.clickIn('.chip', 'acme@1');
   await expect
