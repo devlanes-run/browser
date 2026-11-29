@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { View } from '@devlanes/protocol';
 import { expect } from '@playwright/test';
-import { HOST_NAME, hostKeys } from './registry';
+import { HOST_NAME, hostKeys, TEST_FOLDERS } from './registry';
 
 /** The extension's fixed id, from the `key` in its manifest. */
 export const EXTENSION_ID = 'konofbnhgejkgkonkleipkkpkphbfgee';
@@ -18,8 +18,11 @@ export const EXTENSION_ID = 'konofbnhgejkgkonkleipkkpkphbfgee';
 /** An id that isn't this extension's, for a host that allows another extension only. */
 const OTHER_EXTENSION_ID = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
-/** The start of every test folder's name in the temp folder. */
-export const TEST_FOLDER_PREFIX = 'devlanes-browser-e2e-run-';
+/**
+ * The start of every test folder's name in the temp folder. The fake host's
+ * manifest sits in it, so a host key a test pointed at it counts as the tests'.
+ */
+export const TEST_FOLDER_PREFIX = `${TEST_FOLDERS}run-`;
 
 const SCRIPT = fileURLToPath(new URL('../host/fake-host.mjs', import.meta.url));
 
