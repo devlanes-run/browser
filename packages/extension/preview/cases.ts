@@ -295,10 +295,11 @@ export const CASES: Case[] = [
           id: 1,
           notice: {
             code: 'lane_switched',
-            lane: 'acme@1',
-            from: 'fork-a',
-            to: 'fork-b',
-            message: 'acme@1 now comes from fork-b'
+            // The lane and the box on screen: fork-a serves acme@0 after this switch.
+            lane: 'acme@0',
+            from: 'fork-b',
+            to: 'fork-a',
+            message: 'acme@0 now comes from fork-a'
           }
         }
       ]
