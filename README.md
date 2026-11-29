@@ -62,3 +62,5 @@ The extension talks to devlanes through native messaging, so nothing listens on 
 ## License
 
 Licensed under the **Apache-2.0 License**. See [`LICENSE`](https://github.com/devlanes-run/browser/blob/main/LICENSE) for more information.
+
+The extension ships the Overpass and JetBrains Mono fonts from [Fontsource](https://fontsource.org) under the SIL Open Font License 1.1. Their licence texts are in the build's `static/font/` folder.
