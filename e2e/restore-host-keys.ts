@@ -1,9 +1,10 @@
 import { hostKeys } from './support/registry';
 
 /**
- * Puts back the Windows native host keys from the backup a killed e2e run left.
- * Run it only while no e2e run is going, since it takes the backup of a live
- * run too. The next `pnpm e2e` does the same before its first test.
+ * Puts back the Windows native host keys from the backup a killed e2e run left,
+ * except a key something else changed since. Run it only while no e2e run is
+ * going, since it takes the backup of a live run too. The next `pnpm e2e` does
+ * the same before its first test.
  */
 function main(): void {
   if (process.platform !== 'win32') {
@@ -11,10 +12,11 @@ function main(): void {
     return;
   }
   const keys = hostKeys();
+  const dir = keys.folder();
   if (keys.repair()) {
-    console.log(`Put back from the backup: ${keys.keys().join(', ')}`);
+    console.log(`Put back the host keys from the backup in ${dir}, except any named above.`);
   } else {
-    console.log('No e2e run left a backup, so the host keys are as the tests found them.');
+    console.log(`No e2e run left a backup in ${dir}, so there is nothing to put back.`);
   }
 }
 
