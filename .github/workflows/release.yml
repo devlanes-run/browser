@@ -173,12 +173,14 @@ jobs:
           # that starts after more changes merged still tags what the release pull request held.
           sha=$(git log -1 --format=%H -G"\"version\": \"$version\"" -- apps/chromium/package.json)
 
-          tagged=$(gh api "repos/$GH_REPO/git/ref/tags/v$version" --jq .object.sha 2> /dev/null || true)
+          # On a missing ref, `gh api` prints the error JSON to stdout, so a failure must
+          # discard what it printed instead of keeping it.
+          tagged=$(gh api "repos/$GH_REPO/git/ref/tags/v$version" --jq .object.sha 2> /dev/null) || tagged=""
           if [ -n "$tagged" ] && [ "$tagged" != "$sha" ]; then
             echo "::error::v$version points at $tagged, not at $sha, the commit that set the version. Check the tag by hand."
             exit 1
           fi
-          released=$(gh release view "v$version" --json assets --jq ".assets[].name | select(. == \"devlanes-$version.zip\")" 2> /dev/null || true)
+          released=$(gh release view "v$version" --json assets --jq ".assets[].name | select(. == \"devlanes-$version.zip\")" 2> /dev/null) || released=""
           published=$(gh run list --workflow publish.yml --branch "v$version" --json displayTitle,status,conclusion \
             --jq "[.[] | select(.displayTitle == \"Publish v$version\") | select(.status != \"completed\" or .conclusion == \"success\")] | length")
           if [ -n "$tagged" ] && [ -n "$released" ]; then
@@ -262,7 +264,7 @@ jobs:
 
       - name: Tag the release
         run: |
-          tagged=$(gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" --jq .object.sha 2> /dev/null || true)
+          tagged=$(gh api "repos/$GH_REPO/git/ref/tags/v$VERSION" --jq .object.sha 2> /dev/null) || tagged=""
           if [ -z "$tagged" ]; then
             gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/v$VERSION" -f sha="$SHA" > /dev/null
             echo "Tagged $SHA as v$VERSION."
