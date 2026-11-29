@@ -1,10 +1,11 @@
 import type { Lane, Route, Source } from '@devlanes/protocol';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { mainSource, openUrl, pageIn, type RouteAt } from '../lanes';
 import { hidden, type Service, services, splitHost } from '../services';
 import type { UseMethod } from '../state';
 import type { Bridge } from './bridge';
 import { type Flow, placeOf, replyFlow } from './flow';
+import { Chevron, SummaryText, summary } from './list';
 import { shapeOf, skipWords, wordClass, words } from './words';
 
 /** The props of {@link LaneView}. */
@@ -73,14 +74,26 @@ function Unserved({ lane }: { lane: Lane }) {
  * A host as a link that opens `url` in a new tab. The part every host of the
  * lane shares is dimmed, so the label in front of it is what the eye reads.
  */
-function HostLink({ bridge, url, domain }: { bridge: Bridge; url: URL; domain: string | null }) {
+function HostLink({
+  bridge,
+  url,
+  domain,
+  current
+}: {
+  bridge: Bridge;
+  url: URL;
+  domain: string | null;
+  /** True for the host the current tab is on. */
+  current: boolean;
+}) {
   const { label, rest } = splitHost(url.host, domain);
   const path = url.pathname !== '/' || url.search !== '' || url.hash !== '';
   return (
     <li class="host">
       <a
-        class="lk"
+        class="hl"
         href={url.href}
+        aria-current={current ? 'page' : undefined}
         title={path ? url.href : url.host}
         onClick={(event) => {
           event.preventDefault();
@@ -98,16 +111,20 @@ function HostLink({ bridge, url, domain }: { bridge: Bridge; url: URL; domain: s
  * The hosts a service row lists: its exact hosts, and the page's own host when
  * the tab is on one of its wildcard routes, since a wildcard has no page to open.
  */
-function hostsOf(service: Service, here: LaneProps['here']): { urls: URL[]; plain: Route[] } {
-  const urls: URL[] = [];
+function hostsOf(
+  service: Service,
+  here: LaneProps['here']
+): { urls: { url: URL; current: boolean }[]; plain: Route[] } {
+  const urls: { url: URL; current: boolean }[] = [];
   const plain: Route[] = [];
-  if (here && service.routes.includes(here.at.route) && here.at.route.host.startsWith('*.')) {
-    urls.push(new URL(here.page.origin));
+  const tab = here && service.routes.includes(here.at.route) ? here.at.route : undefined;
+  if (tab?.host.startsWith('*.') && here) {
+    urls.push({ url: new URL(here.page.origin), current: true });
   }
   for (const route of service.routes) {
     const url = openUrl(route);
     if (url) {
-      urls.push(url);
+      urls.push({ url, current: route === tab });
     } else if (!route.host.startsWith('*.')) {
       // A URL the browser can't open in a tab, so the host shows without a link.
       plain.push(route);
@@ -116,7 +133,11 @@ function hostsOf(service: Service, here: LaneProps['here']): { urls: URL[]; plai
   return { urls, plain };
 }
 
-/** One row of the services table: state, name, hosts, and the state word unless ready. */
+/**
+ * One row of the services table: state, name, hosts, and the state word unless
+ * ready. Rows under the idle line leave their word to screen readers, since
+ * the line already says they're idle.
+ */
 function ServiceRow({
   bridge,
   lane,
@@ -130,6 +151,7 @@ function ServiceRow({
 }) {
   const { urls, plain } = hostsOf(service, here);
   const wild = service.routes.filter((route) => route.host.startsWith('*.'));
+  const quiet = service.state === 'ready' || hidden(service);
   return (
     <li class={service.here ? 'svc here' : 'svc'} aria-current={service.here ? 'page' : undefined}>
       <Shape state={service.state} />
@@ -137,22 +159,30 @@ function ServiceRow({
         {service.name}
       </span>
       <ul class="hosts">
-        {urls.map((url) => (
-          <HostLink key={url.href} bridge={bridge} url={url} domain={lane.domain} />
+        {urls.map(({ url, current }) => (
+          <HostLink
+            key={url.href}
+            bridge={bridge}
+            url={url}
+            domain={lane.domain}
+            current={current}
+          />
         ))}
         {plain.map((route) => (
           <li key={route.host} class="host sec" title={route.host}>
             {route.host}
           </li>
         ))}
-        {urls.length === 0 && plain.length === 0 && wild.length > 0 && (
-          <li class="host sec" title={wild.map((route) => route.host).join('\n')}>
-            Wildcard hosts only
-          </li>
-        )}
+        {urls.length === 0 &&
+          plain.length === 0 &&
+          wild.map((route) => (
+            <li key={route.host} class="host wild" title={route.host}>
+              {route.host}
+            </li>
+          ))}
       </ul>
-      {service.state === 'ready' ? (
-        <span class="hidden">ready</span>
+      {quiet ? (
+        <span class="hidden">{words(service.state)}</span>
       ) : (
         <span class={`word ${wordClass(service.state)}`}>{words(service.state)}</span>
       )}
@@ -164,16 +194,39 @@ function ServiceRow({
 function NothingRuns({ lane }: { lane: Lane }) {
   return lane.served_by === null && mainSource(lane)?.state === 'idle' ? (
     <p class="line2 sec">
-      No service of {lane.ref} runs. Start it with <code>devlanes start --lane {lane.ref}</code>.
+      Nothing runs on {lane.ref}. Start it with <code>devlanes start --lane {lane.ref}</code>.
     </p>
   ) : (
-    <p class="line2 sec">No service of {lane.ref} runs.</p>
+    <p class="line2 sec">Nothing runs on {lane.ref}.</p>
+  );
+}
+
+/** The props of {@link ServiceList}. */
+interface ServiceListProps {
+  bridge: Bridge;
+  lane: Lane;
+  list: Service[];
+  here: LaneProps['here'];
+  label: string;
+  id?: string;
+}
+
+/** Service rows on the table's column grid. */
+function ServiceList({ bridge, lane, list, here, label, id }: ServiceListProps) {
+  return (
+    <ul id={id} class="svcs" aria-label={label}>
+      {list.map((service) => (
+        <ServiceRow key={service.name} bridge={bridge} lane={lane} service={service} here={here} />
+      ))}
+    </ul>
   );
 }
 
 /**
  * The services of a lane as a table, one row per service. Idle services hide
- * behind a line that shows them, so a lane with many routes stays short.
+ * behind a row that shows them, so a lane with many routes stays short. The
+ * running and the idle services are two lists on one grid, so their columns
+ * line up across the row between them.
  */
 function ServiceTable({
   bridge,
@@ -185,37 +238,48 @@ function ServiceTable({
   here: LaneProps['here'];
 }) {
   const [idleShown, setIdleShown] = useState(false);
+  const idleId = useId();
   const all = services(lane, here?.at.route);
   const shown = all.filter((service) => !hidden(service));
   const idle = all.filter(hidden);
-  const rows = idleShown ? [...shown, ...idle] : shown;
+  const count = idle.length === 1 ? '1 idle service' : `${idle.length} idle services`;
   return (
     <>
       {shown.length === 0 && lane.served_by !== undefined && <NothingRuns lane={lane} />}
-      {rows.length > 0 && (
-        <ul id={`services-${lane.ref}`} class="services" aria-label={`Services of ${lane.ref}`}>
-          {rows.map((service) => (
-            <ServiceRow
-              key={service.name}
+      {all.length > 0 && (
+        <div class="services">
+          {shown.length > 0 && (
+            <ServiceList
               bridge={bridge}
               lane={lane}
-              service={service}
+              list={shown}
               here={here}
+              label={`Services of ${lane.ref}`}
             />
-          ))}
-        </ul>
-      )}
-      {idle.length > 0 && (
-        <button
-          type="button"
-          class="more"
-          aria-expanded={idleShown}
-          aria-controls={rows.length > 0 ? `services-${lane.ref}` : undefined}
-          onClick={() => setIdleShown(!idleShown)}
-        >
-          <Chevron />
-          {idle.length === 1 ? '1 idle service' : `${idle.length} idle services`}
-        </button>
+          )}
+          {idle.length > 0 && (
+            <button
+              type="button"
+              class="more"
+              aria-expanded={idleShown}
+              aria-controls={idleShown ? idleId : undefined}
+              onClick={() => setIdleShown(!idleShown)}
+            >
+              <Chevron />
+              {idleShown ? `Hide ${count}` : `Show ${count}`}
+            </button>
+          )}
+          {idleShown && idle.length > 0 && (
+            <ServiceList
+              id={idleId}
+              bridge={bridge}
+              lane={lane}
+              list={idle}
+              here={here}
+              label={`Idle services of ${lane.ref}`}
+            />
+          )}
+        </div>
       )}
     </>
   );
@@ -229,8 +293,8 @@ function ServiceTable({
 export function LaneView({ bridge, lane, siblings, here, live, onBack }: LaneProps) {
   const [flow, setFlow] = useState<Flow | undefined>();
   const picker = useRef<HTMLFieldSetElement>(null);
-  const source = mainSource(lane);
-  const state = source?.state ?? 'idle';
+  const titleId = useId();
+  const { parts, shape } = summary(lane);
   const unserved = lane.served_by === undefined;
   const branch = lane.sources.find((each) => each.branch !== null)?.branch;
   const many = lane.sources.length > 1;
@@ -277,7 +341,7 @@ export function LaneView({ bridge, lane, siblings, here, live, onBack }: LanePro
     : [];
 
   return (
-    <section class="lane" aria-labelledby={`lane-${lane.ref}`}>
+    <section class="lane" aria-labelledby={titleId}>
       {onBack && (
         <button type="button" class="back" onClick={onBack}>
           <Chevron />
@@ -286,16 +350,14 @@ export function LaneView({ bridge, lane, siblings, here, live, onBack }: LanePro
       )}
       <div class="bar">
         {/* The focus lands here when the lane opens from the list, so a screen reader names it. */}
-        <h2 id={`lane-${lane.ref}`} class="title" tabIndex={-1}>
-          <span class={`st ${unserved ? 'warn' : shapeOf(state)}`} aria-hidden="true" />
-          <span class="ref">{lane.ref}</span>
+        <h2 id={titleId} class="title" tabIndex={-1}>
+          <span class={`st ${shape}`} aria-hidden="true" />
+          <span class="ref lane-ref">{lane.ref}</span>
           <span class="sub" title={lane.name}>
             {lane.name}
           </span>
         </h2>
-        <span class={`end ${unserved ? 'warn' : wordClass(state)}`}>
-          {unserved ? 'not served' : words(state)}
-        </span>
+        <SummaryText parts={parts} class="end" />
       </div>
       {((branch && branch !== lane.name) || (!many && lane.served_by)) && (
         <p class="meta">
@@ -455,15 +517,6 @@ export function Cross() {
   return (
     <svg viewBox="0 0 16 16" aria-hidden="true" focusable="false">
       <path d="M4 4l8 8M12 4l-8 8" />
-    </svg>
-  );
-}
-
-/** A chevron pointing right. The stylesheet turns it where a control needs another way. */
-export function Chevron() {
-  return (
-    <svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
-      <path d="M6 3.5l4.5 4.5L6 12.5" />
     </svg>
   );
 }

@@ -1,7 +1,6 @@
 import type { Lane, Project, View } from '@devlanes/protocol';
 import { mainSource } from '../lanes';
 import { stateCounts } from '../services';
-import { Chevron } from './lane';
 import { type ShapeName, shapeOf, wordClass, words } from './words';
 
 /** The projects of the view, the one the current tab is on first. */
@@ -9,12 +8,18 @@ function ordered(projects: Project[], first: Project | undefined): Project[] {
   return first ? [first, ...projects.filter((project) => project !== first)] : projects;
 }
 
+/** What a lane says runs, as {@link summary} gives it. */
+export interface Summary {
+  parts: { text: string; tone: string }[];
+  shape: ShapeName;
+}
+
 /**
- * What a lane row says runs, such as "3 ready, 1 failed", each part with the
- * class of its state, and the shape of the worst. Without a running service it
- * is the lane's own state.
+ * What a lane says runs, such as "3 ready, 1 failed", each part with the class
+ * of its state, and the shape of the worst. Without a running service it is the
+ * lane's own state. The lane list and the lane bar both show it, so they agree.
  */
-function summary(lane: Lane): { parts: { text: string; tone: string }[]; shape: ShapeName } {
+export function summary(lane: Lane): Summary {
   if (lane.served_by === undefined) {
     return { parts: [{ text: 'not served', tone: 'warn' }], shape: 'warn' };
   }
@@ -33,6 +38,29 @@ function summary(lane: Lane): { parts: { text: string; tone: string }[]; shape: 
   };
 }
 
+/** The parts of a {@link Summary}, separated by commas. */
+export function SummaryText({ parts, class: name }: { parts: Summary['parts']; class: string }) {
+  return (
+    <span class={name}>
+      {parts.map(({ text, tone }, index) => (
+        <span key={text} class={tone}>
+          {index > 0 && ', '}
+          {text}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** A chevron pointing right. The stylesheet turns it where a control needs another way. */
+export function Chevron() {
+  return (
+    <svg class="chev" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+      <path d="M6 3.5l4.5 4.5L6 12.5" />
+    </svg>
+  );
+}
+
 /** The props of {@link LaneList}. */
 interface ListProps {
   view: View;
@@ -46,10 +74,8 @@ export function LaneList({ view, tab, onPick }: ListProps) {
   return (
     <div class="list">
       {ordered(view.projects, tab?.project).map((project) => (
-        <section key={project.name} class="project" aria-labelledby={`project-${project.name}`}>
-          <h2 id={`project-${project.name}`} class="group">
-            {project.name}
-          </h2>
+        <section key={project.name} class="project" aria-label={project.name}>
+          <h2 class="group">{project.name}</h2>
           <ul class="rows">
             {project.lanes.map((lane) => {
               const here = tab?.lane === lane;
@@ -71,14 +97,7 @@ export function LaneList({ view, tab, onPick }: ListProps) {
                       </span>
                       {here && <span class="pill accent">This tab</span>}
                     </span>
-                    <span class="count">
-                      {parts.map(({ text, tone }, index) => (
-                        <span key={text} class={tone}>
-                          {index > 0 && ', '}
-                          {text}
-                        </span>
-                      ))}
-                    </span>
+                    <SummaryText parts={parts} class="count" />
                     <Chevron />
                   </button>
                 </li>
