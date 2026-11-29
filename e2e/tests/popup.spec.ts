@@ -79,15 +79,27 @@ test('"Open this page in" opens the same page on the other lane, next to the cur
   const popup = await lab.popup(page);
 
   await popup.clickIn('.chip', 'acme@1');
-  await expect
-    .poll(() => laneUrls(lab), { message: 'the other lane opens next to the current tab' })
-    .toEqual([
-      'https://app.acme.localhost/orders/7?tab=items#total',
-      'https://app.acme1.localhost/orders/7?tab=items#total'
-    ]);
   // laneTabs leaves other tabs out, so only the indexes show that no tab sits between the two.
-  const [source, opened] = await laneTabs(lab);
-  expect(opened!.index).toBe(source!.index + 1);
+  // The URLs and the indexes come from one read, because the opened tab can still be
+  // navigating, and a second read may not list it.
+  await expect
+    .poll(
+      async () => {
+        const tabs = await laneTabs(lab);
+        return {
+          urls: tabs.map((tab) => tab.url),
+          gap: (tabs[1]?.index ?? -1) - (tabs[0]?.index ?? -1)
+        };
+      },
+      { message: 'the other lane opens next to the current tab' }
+    )
+    .toEqual({
+      urls: [
+        'https://app.acme.localhost/orders/7?tab=items#total',
+        'https://app.acme1.localhost/orders/7?tab=items#total'
+      ],
+      gap: 1
+    });
 });
 
 test('a wildcard route shows without a link, and a tenant page opens on the other lane', async ({
