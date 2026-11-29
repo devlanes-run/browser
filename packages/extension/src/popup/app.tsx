@@ -170,13 +170,17 @@ function Lanes({ snapshot, bridge }: LanesProps) {
   // What takes the focus after the view the user asked for renders.
   const focus = useRef<string | undefined>(undefined);
   useEffect(() => {
-    bridge.currentPage().then(
-      (url) => setPage(url && URL.canParse(url) ? new URL(url) : null),
-      (error) => {
-        console.error(error);
-        setPage(null);
-      }
-    );
+    // A failed tab query, even one that throws before it returns a promise, still opens
+    // the popup on the list.
+    Promise.resolve()
+      .then(() => bridge.currentPage())
+      .then(
+        (url) => setPage(url && URL.canParse(url) ? new URL(url) : null),
+        (error) => {
+          console.error(error);
+          setPage(null);
+        }
+      );
   }, [bridge]);
   // An effect of an earlier render can still be waiting when the user picks, so the
   // target only clears once it exists.
@@ -193,10 +197,23 @@ function Lanes({ snapshot, bridge }: LanesProps) {
   const stale = !live && status.state !== 'connecting' && (view?.projects.length ?? 0) > 0;
   const at = view && page ? findRoute(view, page.hostname) : undefined;
   const lanes = view?.projects.reduce((sum, project) => sum + project.lanes.length, 0) ?? 0;
+  const ready = view !== undefined && page !== undefined;
+  const ruled = ready && pick === undefined ? openingLane(view, at) : undefined;
+  // The lane the rule chose stays, so a later view with a second lane, or without the
+  // tab's route, doesn't swap the lane view for the list. Only a lane that's gone does.
   let shown: LaneAt | undefined;
   if (view && page !== undefined && pick !== null) {
-    shown = pick === undefined ? openingLane(view, at) : findLane(view, pick);
+    shown = pick === undefined ? ruled : findLane(view, pick);
   }
+  const gone = ready && typeof pick === 'string' && shown === undefined;
+  useEffect(() => {
+    if (ready && pick === undefined) {
+      setPick(ruled?.lane.ref ?? null);
+    } else if (gone) {
+      // The list stays when the lane comes back, so it doesn't swap under the user either.
+      setPick(null);
+    }
+  }, [ready, pick, ruled?.lane.ref, gone]);
 
   /** Opens the lane view of `lane`, with the focus on its name. */
   const open = (lane: Lane) => {
