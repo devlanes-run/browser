@@ -24,7 +24,7 @@ html {
 
 body {
   /* Chrome sizes the popup to its content, up to 800 by 600 px. */
-  width: 400px;
+  width: 440px;
   padding: 0 14px 14px;
   color: var(--ink);
   font-family: var(--prose);
