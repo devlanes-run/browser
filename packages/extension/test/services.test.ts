@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { Lane, Route, View } from '@devlanes/protocol';
-import { hidden, openingLane, services, splitHost, stateCounts } from '../src/services';
+import { findLane, hidden, openingLane, services, splitHost, stateCounts } from '../src/services';
 
-/** A route of `service` on `host` in `state`. */
+/** A route of `service` on `host` in `state`. A wildcard route has no URL, as in the contract. */
 function route(host: string, service: string, state: string): Route {
-  return { host, url: `https://${host}`, service, state };
+  return { host, url: host.startsWith('*.') ? null : `https://${host}`, service, state };
 }
 
 /** A local acme lane with `routes`. */
@@ -60,6 +60,34 @@ describe('services', () => {
       .map((service) => service.name);
     assert.deepEqual(shown, ['mail']);
   });
+
+  it('gives no services and no counts for a lane with no routes', () => {
+    assert.deepEqual(services(lane(2, []), undefined), []);
+    assert.deepEqual(stateCounts(lane(2, [])), []);
+  });
+
+  it("makes a wildcard-only service the tab's when the tab is on its wildcard", () => {
+    const tenants = route('*.sites.acme1.localhost', 'sites', 'starting');
+    const wild = lane(1, [route('app.acme1.localhost', 'web', 'failed'), tenants]);
+    assert.deepEqual(
+      services(wild, undefined).map(({ name, state }) => [name, state]),
+      [
+        ['web', 'failed'],
+        ['sites', 'starting']
+      ]
+    );
+    assert.deepEqual(stateCounts(wild), [
+      { state: 'starting', count: 1 },
+      { state: 'failed', count: 1 }
+    ]);
+    assert.deepEqual(
+      services(wild, tenants).map(({ name, here }) => [name, here]),
+      [
+        ['sites', true],
+        ['web', false]
+      ]
+    );
+  });
 });
 
 describe('stateCounts', () => {
@@ -85,6 +113,11 @@ describe('openingLane', () => {
     assert.equal(openingLane(one, undefined)?.lane.ref, 'acme@1');
     assert.equal(openingLane(two, undefined), undefined);
   });
+
+  it('finds no lane for a reference the view no longer has', () => {
+    assert.equal(findLane(two, 'acme@2')?.lane.ref, 'acme@2');
+    assert.equal(findLane(two, 'acme@9'), undefined);
+  });
 });
 
 describe('splitHost', () => {
@@ -94,6 +127,7 @@ describe('splitHost', () => {
     ['APP.Acme1.localhost', 'acme1.localhost', 'APP', '.Acme1.localhost'],
     ['acme1.localhost', 'acme1.localhost', 'acme1.localhost', ''],
     ['shop.localhost', 'acme1.localhost', 'shop.localhost', ''],
+    ['shopacme1.localhost', 'acme1.localhost', 'shopacme1.localhost', ''],
     [
       'app.acme1.localhost.example.invalid',
       'acme1.localhost',
