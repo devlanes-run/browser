@@ -97,6 +97,22 @@ export class HostKeys {
       run('export', key, file, '/y');
       return { key, file, created: null };
     });
+    // The harness before #16 could leave a key pointing at a fake host. Backed up,
+    // that path would come back after every run, so the owner removes it first.
+    const leftovers = saved.filter(
+      ({ file }) => file !== null && pointsIntoTestFolder(readFileSync(file))
+    );
+    if (leftovers.length > 0) {
+      rmSync(dir, { recursive: true, force: true });
+      throw new Error(
+        leftovers
+          .map(
+            ({ key }) =>
+              `${key} points at a test host from an earlier e2e run, so this run won't back it up. Delete it with \`reg delete "${key}" /f\`, then run \`devlanes setup\` if devlanes is installed.`
+          )
+          .join('\n')
+      );
+    }
     // Written last, because `point` and `clear` refuse to change a key until it exists.
     writeFileSync(join(dir, 'backup.json'), JSON.stringify(saved));
   }
@@ -133,11 +149,12 @@ export class HostKeys {
   }
 
   /**
-   * Puts back the keys from a backup a dead run left, and drops it. Returns
-   * false when there was none. It also drops the lock of a takeover that died.
-   * Run it only while no e2e run is going.
+   * Puts back the keys from a backup a dead run left, and drops it. Returns how
+   * many keys it kept because something else changed them, or `undefined` when
+   * there was no backup. It also drops the lock of a takeover that died. Run it
+   * only while no e2e run is going.
    */
-  repair(): boolean {
+  repair(): number | undefined {
     const repaired = this.#repairBackup();
     rmSync(`${this.#options.backup}.lock`, { recursive: true, force: true });
     return repaired;
@@ -169,20 +186,24 @@ export class HostKeys {
   /**
    * Puts back the keys from the backup folder and drops it. A folder without
    * `backup.json` is from a run that stopped before it changed a key, so it
-   * only goes away.
+   * only goes away. Returns how many keys it kept, or `undefined` when there
+   * was no folder.
    */
-  #repairBackup(): boolean {
+  #repairBackup(): number | undefined {
     const dir = this.#options.backup;
     if (!existsSync(dir)) {
-      return false;
+      return undefined;
     }
+    let kept = 0;
     if (existsSync(join(dir, 'backup.json'))) {
       for (const saved of this.#saved()) {
-        restoreKey(saved, this.#scratch(), true);
+        if (!restoreKey(saved, this.#scratch(), true)) {
+          kept++;
+        }
       }
     }
     rmSync(dir, { recursive: true, force: true });
-    return true;
+    return kept;
   }
 
   /** The file a restore exports a key into to compare it with its backup. */
@@ -216,17 +237,21 @@ export function hostKeys(): HostKeys {
  * the repair after a dead run uses, a key changes only when it is in a state
  * the tests leave behind: as backed up, missing, or pointing into a test
  * folder. Anything else means something like `devlanes setup` wrote it after
- * the run died, and that stays.
+ * the run died, and that stays. A missing key counts as the tests' state, so a
+ * key that something removed after a killed run comes back from the backup.
+ * Returns false when it kept the key as it is.
  */
-function restoreKey(saved: Saved, scratch: string, onlyOurs: boolean): void {
+function restoreKey(saved: Saved, scratch: string, onlyOurs: boolean): boolean {
   const current = exportOf(saved.key, scratch);
   const before = saved.file === null ? undefined : readFileSync(saved.file);
   if (before !== undefined && current?.equals(before)) {
-    return;
+    return true;
   }
   if (onlyOurs && current !== undefined && !pointsIntoTestFolder(current)) {
-    console.warn(`${saved.key} changed since the killed run backed it up, so it stays as it is.`);
-    return;
+    console.warn(
+      `${saved.key} changed after the killed run backed it up, so the repair left it as it is. If the browser can't find devlanes, run \`devlanes setup\`.`
+    );
+    return false;
   }
   if (saved.file === null || before === undefined) {
     if (current !== undefined) {
@@ -238,7 +263,7 @@ function restoreKey(saved: Saved, scratch: string, onlyOurs: boolean): void {
         `${saved.key} was missing before the tests and is still there. Run \`reg delete "${saved.key}" /f\`.`
       );
     }
-    return;
+    return true;
   }
   // An import adds to a key and never removes, so the key goes first.
   if (current !== undefined) {
@@ -250,6 +275,7 @@ function restoreKey(saved: Saved, scratch: string, onlyOurs: boolean): void {
       `${saved.key} still differs from its backup. Run \`reg delete "${saved.key}" /f\`, then \`reg import "${saved.file}"\`.`
     );
   }
+  return true;
 }
 
 /**

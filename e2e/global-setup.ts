@@ -13,9 +13,9 @@ export default function globalSetup(): () => void {
   if (process.platform !== 'win32') {
     return () => undefined;
   }
-  // The harness before the backup folder kept one key's value here, and nothing
-  // reads it any more. Its value can be the text `(value not set)` that broke
-  // the key, so it isn't worth putting back.
+  // The harness before #16 saved one key's value here. That value can be the
+  // `(value not set)` text that broke the key, so the run deletes the file
+  // without reading it.
   rmSync(join(tmpdir(), `${TEST_FOLDERS}registry.json`), { force: true });
   const keys = hostKeys();
   keys.backUp();

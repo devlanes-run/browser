@@ -13,11 +13,13 @@ function main(): void {
   }
   const keys = hostKeys();
   const dir = keys.folder();
-  if (keys.repair()) {
-    console.log(`Put back the host keys from the backup in ${dir}, except any named above.`);
-  } else {
+  const kept = keys.repair();
+  if (kept === undefined) {
     console.log(`No e2e run left a backup in ${dir}, so there is nothing to put back.`);
+    return;
   }
+  const note = kept > 0 ? ' A key named in a warning above stays as it was.' : '';
+  console.log(`Put back the host keys from the backup in ${dir}.${note}`);
 }
 
 main();

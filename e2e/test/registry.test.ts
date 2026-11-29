@@ -182,7 +182,7 @@ describe('HostKeys', { skip: process.platform !== 'win32' && 'reg.exe is Windows
     const before = snapshot();
     crash(options, 'point');
 
-    assert.equal(new HostKeys(options).repair(), true);
+    assert.equal(new HostKeys(options).repair(), 0);
     assert.equal(snapshot(), before);
     assert.equal(existsSync(options.backup), false);
   });
@@ -200,6 +200,33 @@ describe('HostKeys', { skip: process.platform !== 'win32' && 'reg.exe is Windows
     for (const browser of BROWSERS) {
       assert.equal(defaultOf(hostKey(browser)), REAL);
     }
+    assert.equal(existsSync(options.backup), false);
+  });
+
+  it('keeps a key whose subkey, and not the key, points into a test folder', () => {
+    BEFORE.real.setUp(hostKey('Chromium'));
+    crash(options, 'clear');
+    // Something else writes the key again, with a subkey that names a test folder.
+    reg('add', hostKey('Chromium'), '/ve', '/t', 'REG_SZ', '/d', REAL, '/f');
+    reg('add', `${hostKey('Chromium')}\\sub`, '/ve', '/t', 'REG_SZ', '/d', MANIFEST, '/f');
+    const after = snapshot();
+
+    assert.equal(new HostKeys(options).repair(), 1);
+    assert.equal(snapshot(), after);
+  });
+
+  it('refuses to back up a key that points at a test host from an earlier run', () => {
+    BEFORE.real.setUp(hostKey('Chromium'));
+    reg('add', hostKey('Google\\Chrome'), '/ve', '/t', 'REG_SZ', '/d', MANIFEST, '/f');
+    const before = snapshot();
+
+    assert.throws(
+      () => new HostKeys(options).backUp(),
+      (error: Error) =>
+        error.message.includes(`reg delete "${hostKey('Google\\Chrome')}" /f`) &&
+        !error.message.includes(hostKey('Chromium'))
+    );
+    assert.equal(snapshot(), before);
     assert.equal(existsSync(options.backup), false);
   });
 
