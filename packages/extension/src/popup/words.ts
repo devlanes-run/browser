@@ -1,7 +1,5 @@
 // States as the popup shows them, after crates/mcp-ui/ui/src/utils/state.ts in devlanes.
 
-import type { Box } from '@devlanes/protocol';
-
 /** The status shapes the stylesheet draws: dot, ring, spinning arc, diamond. */
 export type ShapeName = 'ok' | 'info' | 'warn' | 'busy' | 'fail' | 'idle';
 
@@ -62,20 +60,5 @@ export function skipWords(cause: string): string {
       return 'Not mirrored here. A box that connected earlier serves the lane.';
     default:
       return `Not mirrored here (${words(cause)}).`;
-  }
-}
-
-/** One sentence for a box whose link is down, after the TUI's box pane. */
-export function boxDown(box: Box): string {
-  switch (box.state) {
-    case 'needs_auth':
-      return `${box.name} needs you to sign in again, so its lanes don't show.`;
-    case 'needs_pairing':
-      return `${box.name} needs a new pairing code, so its lanes don't show.`;
-    case 'connecting':
-    case 'reconnecting':
-      return `${box.name} is reconnecting, so its lanes don't show.`;
-    default:
-      return `${box.name} is ${words(box.state)}, so its lanes don't show.`;
   }
 }

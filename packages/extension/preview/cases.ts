@@ -268,6 +268,7 @@ export const CASES: Case[] = [
     name: 'refusal',
     title: 'Switching a lane that runs here',
     snapshot: { status: running, devlanes: '0.17.0', view: RUNNING_HERE, notices: [] },
+    page: 'https://app.acme.localhost/',
     clicks: ['fork-b']
   },
   {
@@ -287,6 +288,7 @@ export const CASES: Case[] = [
             }
           }
         : { ok: true, result: switched },
+    page: 'https://app.acme.localhost/',
     clicks: ['fork-b', 'Stop and switch']
   },
   {
