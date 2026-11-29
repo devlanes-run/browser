@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "e2e": "playwright test",
+    "restore-host-keys": "tsx restore-host-keys.ts",
+    "test": "tsx --test test/*.test.ts",
     "test-types": "tsc"
   },
   "devDependencies": {

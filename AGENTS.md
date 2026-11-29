@@ -56,5 +56,5 @@ Run every check in [CONTRIBUTING.md](CONTRIBUTING.md#checks) before you push. It
 
 - A change to the popup, the background or the login fill needs the end-to-end suite to pass.
 - End-to-end tests wait on something the page or the host does, never on a fixed sleep, and every wait has a bound. A test that checks something didn't happen first waits for a later event that must come after it.
-- The fake host in `e2e/host/fake-host.mjs` plays the JSON scenario a test gives it and logs every request. On Windows the tests share one registry key, so they run one at a time.
+- The fake host in `e2e/host/fake-host.mjs` plays the JSON scenario a test gives it and logs every request. On Windows the tests share the `Chromium` and `Google\Chrome` host keys under `HKCU`, so they run one at a time. `e2e/support/registry.ts` saves and restores them.
 - When a test fails intermittently, locally or in CI, fix the flake instead of rerunning it until it passes.

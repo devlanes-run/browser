@@ -1,18 +1,16 @@
-import { execFileSync } from 'node:child_process';
 import {
   appendFileSync,
   chmodSync,
   existsSync,
   mkdirSync,
   readFileSync,
-  rmSync,
   writeFileSync
 } from 'node:fs';
-import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { View } from '@devlanes/protocol';
 import { expect } from '@playwright/test';
+import { HOST_NAME, hostKeys } from './registry';
 
 /** The extension's fixed id, from the `key` in its manifest. */
 export const EXTENSION_ID = 'konofbnhgejkgkonkleipkkpkphbfgee';
@@ -20,20 +18,8 @@ export const EXTENSION_ID = 'konofbnhgejkgkonkleipkkpkphbfgee';
 /** An id that isn't this extension's, for a host that allows another extension only. */
 const OTHER_EXTENSION_ID = 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
 
-/** The native messaging host name the extension connects to. */
-const HOST_NAME = 'run.devlanes.browser';
-
-/** Playwright's Chromium reads its hosts from the `Chromium` key under the current user. */
-const WINDOWS_KEY = `HKCU\\Software\\Chromium\\NativeMessagingHosts\\${HOST_NAME}`;
-
-/** The start of every name the tests put in the temp folder. */
-const TEST_FOLDER_PREFIX_BASE = 'devlanes-browser-e2e-';
-
-/**
- * The start of every test folder's name, so a registry value that points into
- * one can be told apart from a real host.
- */
-export const TEST_FOLDER_PREFIX = `${TEST_FOLDER_PREFIX_BASE}run-`;
+/** The start of every test folder's name in the temp folder. */
+export const TEST_FOLDER_PREFIX = 'devlanes-browser-e2e-run-';
 
 const SCRIPT = fileURLToPath(new URL('../host/fake-host.mjs', import.meta.url));
 
@@ -71,8 +57,8 @@ export interface Logged {
 export class FakeHost {
   readonly dir: string;
   #manifest: string;
-  /** The Windows host key before the tests, set while this test has it changed. */
-  #backup: Backup | undefined;
+  /** Whether this test changed the Windows host keys and has to put them back. */
+  #changed = false;
 
   /**
    * @param dir The test's folder, which holds the scenario and the logs.
@@ -116,6 +102,11 @@ export class FakeHost {
   /**
    * Makes the browser of `userDataDir` find this host. With `installed` false,
    * it makes sure no host is found, as on a machine without `devlanes setup`.
+   *
+   * On Linux and macOS the browser reads the user's hosts from `userDataDir`
+   * only, so a real `devlanes setup`, which writes into each browser's own user
+   * data folder, never reaches it. On Windows it reads keys under `HKCU` that a real setup writes,
+   * so the test changes them all and {@link unregister} puts them back.
    */
   register(userDataDir: string, installed: boolean): void {
     if (process.platform !== 'win32') {
@@ -126,22 +117,22 @@ export class FakeHost {
       }
       return;
     }
-    this.#backup = backUp();
+    // Set first, so a change that fails halfway still gets put back.
+    this.#changed = true;
     if (installed) {
-      reg('add', WINDOWS_KEY, '/ve', '/t', 'REG_SZ', '/d', this.#manifest, '/f');
-    } else if (rawDefault() !== null) {
-      reg('delete', WINDOWS_KEY, '/ve', '/f');
+      hostKeys().point(this.#manifest);
+    } else {
+      hostKeys().clear();
     }
   }
 
-  /** Puts back the Windows registry value from before {@link register}. */
+  /** Puts the Windows host keys back as they were before the run. */
   unregister(): void {
-    if (process.platform !== 'win32' || this.#backup === undefined) {
+    if (!this.#changed) {
       return;
     }
-    restore(this.#backup);
-    rmSync(BACKUP, { force: true });
-    this.#backup = undefined;
+    hostKeys().restore();
+    this.#changed = false;
   }
 
   /** Sends `message` to the extension through every connected host process. */
@@ -170,106 +161,4 @@ export class FakeHost {
       .toBe(true);
     return this.requests().findLast((each) => each.method === method) as Logged;
   }
-}
-
-/** Runs `reg` with `args` and returns its output, or `undefined` when it fails. */
-function reg(...args: string[]): string | undefined {
-  try {
-    return execFileSync('reg', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
-  } catch {
-    return undefined;
-  }
-}
-
-/** The Windows host key as it was before the tests changed it. */
-export interface Backup {
-  /** The default value, `null` when there was none. */
-  value: string | null;
-  /** Whether the key existed, so restoring deletes only a key the tests made. */
-  existed: boolean;
-}
-
-/**
- * Where the value from before the tests waits until they put it back. It is a
- * fixed name in the temp folder, so the next run's global setup finds it when a
- * run was killed before its cleanup.
- */
-const BACKUP = join(tmpdir(), `${TEST_FOLDER_PREFIX_BASE}registry.json`);
-
-/**
- * Saves the key as it is before the first change. A backup already on disk is
- * the value from before this run, so it wins over what the key holds now.
- */
-function backUp(): Backup {
-  if (existsSync(BACKUP)) {
-    return JSON.parse(readFileSync(BACKUP, 'utf8')) as Backup;
-  }
-  const backup: Backup = {
-    value: readDefault(),
-    existed: reg('query', WINDOWS_KEY) !== undefined
-  };
-  writeFileSync(BACKUP, JSON.stringify(backup));
-  return backup;
-}
-
-/**
- * Puts the key back as `backup` says, unless something other than the tests
- * changed it during the run, such as `devlanes setup`. Then the new value stays.
- */
-function restore(backup: Backup): void {
-  const current = rawDefault();
-  // A missing value is the tests' too: the test without a host removes it.
-  const ours = current === null || isTestValue(current);
-  if (!ours) {
-    return;
-  }
-  if (backup.value !== null) {
-    reg('add', WINDOWS_KEY, '/ve', '/t', 'REG_SZ', '/d', backup.value, '/f');
-    return;
-  }
-  if (current === null) {
-    return;
-  }
-  if (backup.existed) {
-    reg('delete', WINDOWS_KEY, '/ve', '/f');
-  } else {
-    reg('delete', WINDOWS_KEY, '/f');
-  }
-}
-
-/** Puts back the key a killed run left changed. The global setup calls it before any test. */
-export function restoreLeftover(): void {
-  if (process.platform !== 'win32' || !existsSync(BACKUP)) {
-    return;
-  }
-  restore(JSON.parse(readFileSync(BACKUP, 'utf8')) as Backup);
-  rmSync(BACKUP, { force: true });
-}
-
-/**
- * The default value of the Windows host key, or `null` when it is missing. A
- * value that points into a test folder an earlier run left behind counts as
- * missing, so a crashed run never becomes the value to put back.
- */
-function readDefault(): string | null {
-  const value = rawDefault();
-  return value && !isTestValue(value) ? value : null;
-}
-
-/**
- * True when `value` points into a test folder. It checks the bare prefix, without
- * `run-`, because folders made before that part was added start with it, and a
- * value an older run left behind must get cleaned up too.
- */
-function isTestValue(value: string): boolean {
-  return value.includes(TEST_FOLDER_PREFIX_BASE);
-}
-
-/** The default value of the Windows host key as it is, or `null` when it is missing. */
-function rawDefault(): string | null {
-  return (
-    reg('query', WINDOWS_KEY, '/ve')
-      ?.match(/REG_SZ\s+(.*)/)?.[1]
-      ?.trim() ?? null
-  );
 }
