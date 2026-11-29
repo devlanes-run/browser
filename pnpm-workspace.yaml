@@ -5,3 +5,11 @@ packages:
 
 allowBuilds:
   esbuild: true
+
+versioning:
+  ignore:
+    - "@devlanes/extension"
+    - "@devlanes/protocol"
+    - "@devlanes/e2e"
+  changelog:
+    storage: repository

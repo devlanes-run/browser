@@ -7,7 +7,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["!packages/protocol/test/fixtures/**/*"]
+    "includes": ["!packages/protocol/test/fixtures/**/*", "!.changeset/**/*", "!**/CHANGELOG.md"]
   },
   "assist": {
     "actions": {

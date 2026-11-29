@@ -4,7 +4,7 @@ The extension is a pnpm workspace built with rsbuild and Preact. `AGENTS.md` has
 
 ## Setup
 
-You need Node.js 24.16 or later and pnpm 12.6.
+You need Node.js 24.16 or later and pnpm 12.23.0.
 
 ```sh
 pnpm install
@@ -62,6 +62,26 @@ Each test starts the browser with its own profile and a fake host that answers a
 `pnpm zip` packs the build into `apps/chromium/artifacts/`.
 
 `pnpm zip-store` writes the upload for the [Chrome Web Store listing](https://chromewebstore.google.com/detail/devlanes/konofbnhgejkgkonkleipkkpkphbfgee) to `apps/chromium/artifacts/devlanes-<version>-store.zip`. Its manifest has no `key`, because the store refuses an upload that has one. The listing's privacy policy is https://devlanes.run/privacy/.
+
+## Change intents
+
+`apps/chromium/package.json` holds the extension's version, and the build writes it into the manifest. Releases use pnpm's own release management (https://pnpm.io/versioning). `@devlanes/chromium` is the only package with a version. `pnpm-workspace.yaml` lists the other packages under `versioning.ignore`, so a change intent always names `@devlanes/chromium` and its `CHANGELOG.md` is the extension's only changelog.
+
+A change to what ships in the extension needs a change intent in the same PR:
+
+```sh
+pnpm change --bump patch --summary "Changed the popup to ..." @devlanes/chromium
+```
+
+Use `minor` for a new feature. Until 1.0, a breaking change is `minor` too. The summary is the changelog entry users read. When a change to shipped code needs no release, record that with `--bump none`. CI fails a PR that changes `apps/chromium/manifest.ts`, `manifest-plugin.ts`, `rsbuild.config.ts`, `public/`, `packages/extension/src` or `packages/protocol/src` without adding an intent. Dependency bumps in the package manifests need none. CI also runs `pnpm change check` on every PR. `pnpm change status` shows the release the pending intents make.
+
+## Releases
+
+On each push to `main` with pending intents, `.github/workflows/release.yml` runs `pnpm version -r` on the branch `release/main` and opens or updates the "Release" PR. It dispatches `ci.yml` on that branch, because GitHub holds the PR's own CI runs for approval when `GITHUB_TOKEN` opened it. Merging the PR is the approval to publish. The same workflow then tags the commit that set the version as `v<version>`, creates the GitHub release from the changelog section with the build zip that keeps `key`, and dispatches `.github/workflows/publish.yml` on the tag. A rerun of a failed release run does only the steps that are missing. A tag ruleset blocks moving and deleting `v*` tags. To fix a wrong tag, an admin turns the ruleset off first.
+
+`publish.yml` builds the store zip and checks that its version is higher than the store's. In the `crx-signing` environment it signs the zip into a CRX with Chrome's packer and the `CRX_PRIVATE_KEY` secret, and checks the CRX. In the `chrome-web-store` environment it gets a 30-minute Google token through Workload Identity Federation, uploads the CRX with the Chrome Web Store API and submits it for review. When the store still reviews an older version, it cancels that review first, and the summary names the cancelled version. When this version is already in review, the run ends without uploading. An approved version that isn't published yet stops the run, so publish or cancel it in the Developer Dashboard first. The store refuses zip uploads, because the item requires uploads signed with the CRX key. Both environments only accept `v*` tags. To retry a version, run `gh workflow run publish.yml --ref v<version>`. To test the pipeline on a branch, run `gh workflow run publish.yml --ref <branch> -f dry_run=true`, which signs with a throwaway key and uploads nothing.
+
+`release.yml` and `publish.yml` handle the signing key and the store token, so every action in them, `actions/*` included, is pinned to a full commit SHA with its version in a comment. `ci.yml` pins only third-party actions.
 
 ## License
 

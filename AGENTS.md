@@ -34,6 +34,15 @@ The extension never receives environments, secrets or logs, and the host never f
 - Never use Conventional Commits or PR titles. Omit type prefixes (`feat:`, `fix:`) and write concise, imperative descriptions (for example `Add popup`, `Fix badge text`).
 - Every PR opened by an AI agent MUST disclose the agent and model used (for example `Claude Code / Claude Opus 4.1`, `Codex / GPT-6`) in the PR description. This is mandatory, even for minor changes. Never omit, guess or misrepresent it.
 
+## Releases
+
+`CONTRIBUTING.md` describes the release flow.
+
+- A PR that changes what ships in the extension adds a change intent for `@devlanes/chromium` with `pnpm change`. Use `patch` for a fix or change, and `minor` for a new feature or, until 1.0, a breaking change. The summary is a past-tense changelog entry for users, such as "Changed the popup to ...".
+- A PR that changes shipped code but needs no release declines with `--bump none`. Dependency bumps need no intent.
+- Never name the other workspace packages in an intent. `versioning.ignore` refuses them.
+- Never edit the version or `CHANGELOG.md` by hand.
+
 ## Writing style
 
 - Write naturally, directly and concisely. Prioritize clarity, specificity and substance over polished or dramatic prose.
