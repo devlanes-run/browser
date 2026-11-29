@@ -1,3 +1,4 @@
+import type { View } from '@devlanes/protocol';
 import { contentWorld } from '../support/content-world';
 import { expect, type Lab, test } from '../support/extension';
 import { BOXES, IDLE_SERVICES, LARGE, LOCAL, WILDCARD } from '../support/views';
@@ -28,9 +29,18 @@ async function laneUrls(lab: Lab): Promise<string[]> {
 const PAINT = [245, 197, 66, 255];
 const INFO_BLUE = [47, 95, 143, 255];
 
+/** `view` without the lanes `refs`, and without a project left with no lane. */
+function without(view: View, ...refs: string[]): View {
+  const projects = view.projects.map((project) => ({
+    ...project,
+    lanes: project.lanes.filter((lane) => !refs.includes(lane.ref))
+  }));
+  return { ...view, projects: projects.filter((project) => project.lanes.length > 0) };
+}
+
 /** The name of the service row the current tab is on, or `null`. Runs in the popup. */
 function tabService(): string | null {
-  return document.querySelector('.services [aria-current="page"] .name')?.textContent ?? null;
+  return document.querySelector('.svc[aria-current="page"] .name')?.textContent ?? null;
 }
 
 test('the popup opens on the lane list outside every lane, and a row opens its lane', async ({
@@ -85,17 +95,55 @@ test('the popup opens on the lane of the tab and hides its idle services until a
     "the tab's service first"
   );
   expect(await popup.evaluate(tabService)).toBe('web');
+  expect(await popup.texts('.services a[aria-current="page"]')).toEqual(['admin.acme.localhost']);
   const text = await popup.text();
-  expect(text).toContain(`${IDLE_SERVICES.length} idle services`);
   expect(text, 'no box that is down shows').not.toContain('fork-a');
   expect(await popup.texts('.row'), 'the lane list stays closed').toEqual([]);
   const names = await popup.texts('.services .name');
   expect(names.some((name) => IDLE_SERVICES.includes(name))).toBe(false);
 
-  await popup.click(`${IDLE_SERVICES.length} idle services`);
+  await popup.click(`Show ${IDLE_SERVICES.length} idle services`);
   await expect
     .poll(() => popup.texts('.services .name'), { message: 'the idle services show last' })
     .toEqual([...names, ...IDLE_SERVICES]);
+  await popup.waitForText(`Hide ${IDLE_SERVICES.length} idle services`);
+});
+
+test('the lane view goes to the lane list when its lane leaves the view', async ({ launch }) => {
+  const lab = await launch({ scenario: { view: LOCAL } });
+  await lab.connected();
+  const popup = await lab.popup(await lab.open('https://app.acme1.localhost/'));
+  await popup.waitFor(
+    () => document.querySelector('.lane .title .ref')?.textContent === 'acme@1',
+    undefined,
+    'the lane view of acme@1'
+  );
+
+  lab.host.send({ event: 'view', data: without(LOCAL, 'acme@1') });
+  await popup.waitFor(
+    () => document.querySelectorAll('.list .row').length === 2,
+    undefined,
+    'the lane list without acme@1'
+  );
+  expect(await popup.texts('.row .ref')).toEqual(['acme@0', 'shop@0']);
+});
+
+test('the lane view stays when a second lane appears', async ({ launch }) => {
+  const lab = await launch({ scenario: { view: without(LOCAL, 'acme@1', 'shop@0') } });
+  await lab.connected();
+  // The tab is outside every lane, so acme@0 opens only because it is the one lane.
+  const popup = await lab.popup(await lab.open('https://other.localhost/'));
+  await popup.waitFor(
+    () => document.querySelector('.lane .title .ref')?.textContent === 'acme@0',
+    undefined,
+    'the lane view of the only lane'
+  );
+
+  lab.host.send({ event: 'view', data: LOCAL });
+  // "All lanes" shows once the view has another lane, so the new view has arrived.
+  await popup.waitForText('All lanes');
+  expect(await popup.texts('.lane .title .ref')).toEqual(['acme@0']);
+  expect(await popup.texts('.row'), 'the lane list stays closed').toEqual([]);
 });
 
 test('the badge shows the lane number, with a dot and in blue when a box serves the lane', async ({
