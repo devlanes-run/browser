@@ -33,7 +33,7 @@
 
 <br />
 
-This is the browser extension for [devlanes](https://github.com/devlanes-run/devlanes). Its popup shows the services of the current tab's lane and lists your projects and lanes. It also fills test logins on every lane of a project.
+This is the browser extension for [devlanes](https://devlanes.run/). Its popup shows the services of the current tab's lane and lists your projects and lanes. It also fills test logins on every lane of a project.
 
 ## Install
 
