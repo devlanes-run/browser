@@ -208,11 +208,11 @@ importers:
         version: link:../../packages/extension
     devDependencies:
       '@rsbuild/core':
-        specifier: ^2.3.5
-        version: 2.3.5
+        specifier: ^2.3.6
+        version: 2.3.6
       '@rsbuild/plugin-preact':
         specifier: ^2.1.0
-        version: 2.1.0(@rsbuild/core@2.3.5)(@rspack/core@2.3.4(@swc/helpers@0.5.24))(preact@11.2.0)
+        version: 2.1.0(@rsbuild/core@2.3.6)(@rspack/core@2.3.4(@swc/helpers@0.5.24))(preact@11.2.0)
       '@types/chrome':
         specifier: ^0.3.9
         version: 0.3.9
@@ -251,11 +251,11 @@ importers:
         version: 11.2.0
     devDependencies:
       '@rsbuild/core':
-        specifier: ^2.3.5
-        version: 2.3.5
+        specifier: ^2.3.6
+        version: 2.3.6
       '@rsbuild/plugin-preact':
         specifier: ^2.1.0
-        version: 2.1.0(@rsbuild/core@2.3.5)(@rspack/core@2.3.4(@swc/helpers@0.5.24))(preact@11.2.0)
+        version: 2.1.0(@rsbuild/core@2.3.6)(@rspack/core@2.3.4(@swc/helpers@0.5.24))(preact@11.2.0)
       '@types/chrome':
         specifier: ^0.3.9
         version: 0.3.9
@@ -641,8 +641,8 @@ packages:
   '@prefresh/utils@1.2.1':
     resolution: {integrity: sha512-vq/sIuN5nYfYzvyayXI4C2QkprfNaHUQ9ZX+3xLD8nL3rWyzpxOm1+K7RtMbhd+66QcaISViK7amjnheQ/4WZw==}
 
-  '@rsbuild/core@2.3.5':
-    resolution: {integrity: sha512-V2/KL+aM0jR583khX8vJdlH3d5j6Tk1Z3luIKOlOG+jpnbBPqpEJCzxwTZnHcUjNypK3wAJFziusk3JAD0ANDw==}
+  '@rsbuild/core@2.3.6':
+    resolution: {integrity: sha512-IVuWh/0DO6XT8075eCAzxWIcVGA7c4xKggf/VEePq3yXqEiU302n6OVGD7uCxQwPaB4R9ViX4cAqalcQV/sxKQ==}
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
     peerDependencies:
@@ -2301,21 +2301,21 @@ snapshots:
 
   '@prefresh/utils@1.2.1': {}
 
-  '@rsbuild/core@2.3.5':
+  '@rsbuild/core@2.3.6':
     dependencies:
       '@rspack/core': 2.3.4(@swc/helpers@0.5.24)
       '@swc/helpers': 0.5.24
     transitivePeerDependencies:
       - '@module-federation/runtime-tools'
 
-  '@rsbuild/plugin-preact@2.1.0(@rsbuild/core@2.3.5)(@rspack/core@2.3.4(@swc/helpers@0.5.24))(preact@11.2.0)':
+  '@rsbuild/plugin-preact@2.1.0(@rsbuild/core@2.3.6)(@rspack/core@2.3.4(@swc/helpers@0.5.24))(preact@11.2.0)':
     dependencies:
       '@prefresh/core': 1.5.11(preact@11.2.0)
       '@prefresh/utils': 1.2.1
       '@rspack/plugin-preact-refresh': 2.0.2(@prefresh/core@1.5.11(preact@11.2.0))(@prefresh/utils@1.2.1)(@rspack/core@2.3.4(@swc/helpers@0.5.24))
       '@swc/plugin-prefresh': 13.0.0
     optionalDependencies:
-      '@rsbuild/core': 2.3.5
+      '@rsbuild/core': 2.3.6
     transitivePeerDependencies:
       - '@rspack/core'
       - preact
