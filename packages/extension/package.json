@@ -24,7 +24,7 @@
     "preact": "^11.2.0"
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.3.6",
+    "@rsbuild/core": "^2.3.7",
     "@rsbuild/plugin-preact": "^2.1.0",
     "@types/chrome": "^0.3.9",
     "@types/node": "^24.19.4",
