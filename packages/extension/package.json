@@ -21,7 +21,7 @@
     "@devlanes/protocol": "workspace:*",
     "@fontsource/jetbrains-mono": "5.3.1",
     "@fontsource/overpass": "5.3.1",
-    "preact": "^11.2.0"
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@rsbuild/core": "^2.3.8",
