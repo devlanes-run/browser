@@ -24,10 +24,10 @@
     "preact": "^11.3.0"
   },
   "devDependencies": {
-    "@rsbuild/core": "^2.3.9",
+    "@rsbuild/core": "^2.3.10",
     "@rsbuild/plugin-preact": "^2.1.0",
     "@types/chrome": "^0.3.10",
-    "@types/node": "^24.19.4",
+    "@types/node": "^24.19.5",
     "playwright": "^1.66.0"
   }
 }
